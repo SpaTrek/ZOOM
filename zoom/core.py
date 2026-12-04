@@ -29,17 +29,21 @@ class ZOOM:
     Specifically, this class provides:
     
     - Initialization of input data (expression, SBP, and permutation-based SBP).
+
     - Configuration of PLS-R parameters such as component number, cross-validation 
       folds, random seed, and parallelization settings.
+
     - Methods for cross-validation of PLS-R models to determine optimal latent 
       components, assess prediction accuracy, and evaluate statistical significance 
-      via spatial permutation tests.
+      via spatial permutation tests [1]_.
+
     - Procedures for quantifying gene-level contributions to prediction performance 
       using multiple metrics (PLS1 weights, regression coefficients, and variable 
       importance in projection), with spatial permutation strategies to infer 
-      statistical significance.
+      statistical significance [2]_, [3]_.
+
     - Relate SBP-relevant genes to pre-defined gene set, such as GO, KEGG pathways,
-      gene co-expression modules, and so on.
+      gene co-expression modules, and so on [4]_, [5]_.
     
     Attributes
     ----------
@@ -73,10 +77,15 @@ class ZOOM:
         Permuted gene signs for null distribution.
     gsea_res : pd.DataFrame or dict
         Results of spatial permutation test based GSEA.
+
         - index: Gene terms in `gene_sets`.
+
         - ES: Raw GSEA enrichment scores.
+
         - NES: Normalized GSEA enrichment scores.
+
         - p_perm: P-values inferred from spatial permutation test.
+
         If multiple gene sets are provided, return a dict of such data frames.
 
     Notes
@@ -128,6 +137,22 @@ class ZOOM:
         self.expression = load_df(expression)
         self.SBP = load_df(SBP)
         self.SBP_perm = load_df(SBP_perm)
+        for name, frame in [('expression', self.expression), ('SBP', self.SBP),
+                            ('SBP_perm', self.SBP_perm)]:
+            if not frame.index.is_unique:
+                raise ValueError(f'{name} must have unique region labels.')
+        if not self.expression.columns.is_unique:
+            raise ValueError('expression must have unique gene names.')
+        if self.SBP.shape[1] != 1:
+            raise ValueError('SBP must contain exactly one phenotype column.')
+        # Surface parcellations can contain regions excluded during AHBA processing.
+        # Match labels, never rely on their input row order.
+        self.SBP = self.SBP.reindex(self.expression.index)
+        self.SBP_perm = self.SBP_perm.reindex(self.expression.index)
+        for name, frame in [('expression', self.expression), ('SBP', self.SBP),
+                            ('SBP_perm', self.SBP_perm)]:
+            if frame.empty or not np.isfinite(frame.to_numpy()).all():
+                raise ValueError(f'{name} must contain finite data for every expression region.')
         #self.gene_sets = gene_sets
         # Initialize PLS-R parameters
         self.best_comp = best_comp
@@ -154,8 +179,11 @@ class ZOOM:
         """
         Class method for the implementation of cross-validation (CV) partial
         least squares regression (PLS-R). This function undergoes 3 stages:
+
         - Evaluate optimal component number if it is not previously provided.
+
         - Evaluate PLS-R prediction performance under optimal parameter.
+
         - Infer statistical significance of prediction performance through 
           spatial permutation test.
 
@@ -215,7 +243,7 @@ class ZOOM:
         self,
         metric: str = "VIP",
         n_boot: Optional[Union[int, None]] = 1000,
-        one_sided: bool = "True"
+        one_sided: bool = True
     ) -> None:
         
         """
@@ -226,8 +254,11 @@ class ZOOM:
         ----------
         metric : str
             The statistical metric to be used. Must be one of {"PLS1", "RC", "VIP"}.
+
             - PLS1: PLS1 weights.
+
             - RC: Regression coefficient.
+
             - VIP: Variable importance in projection.
         n_boot : int or None, default=1000
             Number of bootstrap iterations to perform if the `metric` is `PLS1`.
@@ -278,7 +309,7 @@ class ZOOM:
                 "Sign": np.where(gene_rep["PLS1"]>0,1,-1)
             }, index = gene_rep.index)
             self.weight_perm = PLS1_perm.abs()
-            self.sign_perm = PLS1_perm.map(lambda x: 1 if x>0 else -1)
+            self.sign_perm = PLS1_perm.gt(0).astype(int) * 2 - 1
         
         # Calculate regression coefficient (RC) 
         # or variable importance in projection (VIP)
@@ -295,7 +326,7 @@ class ZOOM:
                     "Sign": np.where(gene_rep["RC"]>0,1,-1)
                 }, index = gene_rep.index)
                 self.weight_perm = RC_perm.abs()
-                self.sign_perm = RC_perm.map(lambda x: 1 if x>0 else -1)
+                self.sign_perm = RC_perm.gt(0).astype(int) * 2 - 1
             elif metric == 'VIP':
                 self.PLS_report = pd.DataFrame({
                     "p_perm": gene_rep["p_perm_vip"],
@@ -303,8 +334,55 @@ class ZOOM:
                     "Sign": np.where(gene_rep["RC"]>0,1,-1)
                 }, index = gene_rep.index)
                 self.weight_perm = VIP_perm.abs()
-                self.sign_perm = RC_perm.map(lambda x: 1 if x>0 else -1)
+                self.sign_perm = RC_perm.gt(0).astype(int) * 2 - 1
         return None
+
+    def test_gene_size(self, gene_sizes, repeats_pred=101, direction=None):
+        """Evaluate Q2 for the tutorial's ranked gene subsets.
+
+        Select up to ``n`` genes from each sign, ordered by ascending p_perm
+        and descending Weight, then evaluate their union using the existing
+        fixed-component PLS cross-validation. ``direction=True`` or ``False``
+        optionally restricts this to positive or negative genes. This is a
+        descriptive size diagnostic, not nested validation of gene selection.
+
+        Parameters
+        ----------
+        gene_sizes : iterable of int
+            Candidate numbers of genes per direction.
+        repeats_pred : int, default 101
+            Number of prediction repeats, using the object's CV folds and seed.
+        direction : bool or None
+            Use both signs (None), positive genes (True), or negative genes (False).
+
+        Returns
+        -------
+        pandas.DataFrame
+            Q2 values indexed by ``gene size``. Does not change best_comp.
+        """
+        if self.PLS_report is None or self.best_comp is None:
+            raise ValueError('Set best_comp and run get_gene_contrib before test_gene_size.')
+        if direction is not None and not isinstance(direction, (bool, np.bool_)):
+            raise ValueError('direction must be True, False or None.')
+        if not isinstance(repeats_pred, (int, np.integer)) or repeats_pred < 1:
+            raise ValueError('repeats_pred must be a positive integer.')
+        ranked = self.PLS_report.sort_values(['p_perm', 'Weight'], ascending=[True, False])
+        signs = [-1, 1] if direction is None else [1 if direction else -1]
+        sizes = list(gene_sizes)
+        values = []
+        for size in sizes:
+            if not isinstance(size, (int, np.integer)) or size < 1:
+                raise ValueError('gene_sizes must contain positive integers.')
+            genes = [gene for sign in signs
+                     for gene in ranked[ranked.Sign == sign].head(size).index]
+            if len(genes) < self.best_comp:
+                raise ValueError('Selected gene count is smaller than best_comp.')
+            predictions, _ = pls.model_eval(
+                self.expression.loc[:, genes], self.SBP, self.best_comp,
+                self.__cv, repeats_pred, self.__seed, self.__n_jobs,
+            )
+            values.append(pls.get_Q2(self.SBP, predictions))
+        return pd.DataFrame({'Q2': values}, index=pd.Index(sizes, name='gene size'))
     
     def GSEA(
         self,
@@ -312,7 +390,7 @@ class ZOOM:
         min_size: int = 30,
         max_size: int = 500,
         one_sided: bool = True
-    ) -> None:
+    ) -> Union[pd.DataFrame, Dict[str, pd.DataFrame]]:
         
         """
         Implementation of spatial permutation test-based GSEA.
@@ -330,8 +408,9 @@ class ZOOM:
 
         Returns
         -------
-        None
-            Results of this function are stored on `self.gsea_res`.
+        pandas.DataFrame or dict
+            Enrichment results including p_perm_fdr, also stored on self.gsea_res.
+            BH adjustment is performed separately within each supplied library.
         
         References
         ----------
@@ -358,11 +437,14 @@ class ZOOM:
         elif value_types == {dict}:
             gsea_res = {}
             for key, gs in gene_sets.items():
-                gsea_res[key] = self.gsea_res = sct.gsea_perm(
+                gsea_res[key] = sct.gsea_perm(
                     self.PLS_report, "Weight", "Sign", 
                     self.weight_perm, self.sign_perm, gs, 
                     min_size, max_size, one_sided, self.__n_jobs
                 )
+        else:
+            raise ValueError('gene_sets must be a nonempty dictionary of lists or dictionaries.')
+        self.gsea_res = gsea_res
         return gsea_res
 
 class ZOOM_SC(ZOOM):
@@ -372,11 +454,16 @@ class ZOOM_SC(ZOOM):
     class) by link SBP-relevant gene sets with single-cell RNA sequencing dataset. 
 
     Specifically, this class provides:
+
     - Preprocess scRNA-seq for this analysis during initialization.
+
     - Calculate single-cell enrichment score of SBP-relevant gene sets and infer
       statistical significance at single-cell resolution.
+
     - Downstream analyses based on single-cell enrichment scores:
+
       - Differential expressed gene analysis.
+
       - Region enrichment analysis.
     
     Attributes
@@ -391,12 +478,14 @@ class ZOOM_SC(ZOOM):
         If False, perprocess scRNA-seq data, skip preprocess pipeline else.
     QC : bool
         If True, filter low-quality genes and cells through scanpy
+
         - sc.pp.filter_cells(adata, min_genes=min_genes)
+
         - sc.pp.filter_genes(adata, min_cells=min_cells)
     d : int
         Number of nearest neighbors for each cell.
-    gss_limit : int
-        Allowed maximum GSS value to avoid over-representation.
+    gss_limit : float or None
+        Deprecated compatibility argument; GSS is not clipped.
     
     References
     ----------
@@ -427,7 +516,7 @@ class ZOOM_SC(ZOOM):
         min_genes: int = 250,
         min_cells: int = 50,
         d: int = 50,
-        gss_limit: int = 200,
+        gss_limit: Optional[float] = None,
         seed: int = 123,
         n_jobs: int = -1
     ) -> None:
@@ -437,11 +526,17 @@ class ZOOM_SC(ZOOM):
         
         If the AnnData object (scRNA-seq data) has not been preprocessed yet, the
         built-in preprocess line will strat:
+
         - Filter low-quality cells and genes with
+
           - sc.pp.filter_cells(adata, min_genes=min_genes)
+
           - sc.pp.filter_genes(adata, min_cells=min_cells)
+
         - Find `d` nearest neighbors for each cell.
+
         - Keep commnon genes between scRNA-seq data and AHBA and add `DS` on `adata`.
+
         - Calculate gene specificity scores.
         
         Reference
@@ -458,21 +553,41 @@ class ZOOM_SC(ZOOM):
         )
         # Load scRNA-seq data
         self.adata = load_sc(adata,flag_sparse=True)
+        if not self.adata.var_names.is_unique:
+            raise ValueError('adata must have unique gene names.')
+        sct._warn_gss_limit(gss_limit)
         # Initialize parameters and results for this stage
         self.SBP_score = None
+        self.SBP_scores = None
         # Preprocess AHBA and scRNA-seq data
         if not processed:
             self.expression, self.adata = sct.preprocess(
                 self.adata, QC, min_genes, 
-                min_cells, d, expression, DS,
+                min_cells, d, self.expression, DS,
             )
+        else:
+            common = self.expression.columns[self.expression.columns.isin(self.adata.var_names)]
+            if common.empty:
+                raise ValueError('No common genes between expression and adata.var_names.')
+            self.expression = self.expression.loc[:, common]
+            self.adata = self.adata[:, common].copy()
+            sct._gene_stats(self.adata, DS, require_ds=True)
         if "gss" not in self.adata.layers:
-            self.adata = sct.rank_expression(self.adata)
             self.adata = sct.compute_gss(
-                self.adata, gss_limit, self.__n_jobs
+                self.adata, n_jobs=n_jobs, d=d
             )
+        stats = self.adata.uns['GENE_STATS']
+        if 'gss_max' not in stats or stats['gss_max'].isna().any():
+            maxima = self.adata.layers['gss'].max(axis=0)
+            maxima = maxima.toarray() if hasattr(maxima, 'toarray') else maxima
+            stats['gss_max'] = np.asarray(maxima).ravel()
         self.adata.X = self.adata.layers['gss']
         del self.adata.layers['gss']
+
+    @property
+    def obs(self):
+        """Cell annotations and scores, as in the tutorial (alias of adata.obs)."""
+        return self.adata.obs
     
     def get_SBP_score(
         self,
@@ -486,7 +601,8 @@ class ZOOM_SC(ZOOM):
         fdr_method: str = "fdr_bh",
         pval: str = "pval",
         alpha: float = 0.1,
-        group: Optional[str] = None
+        group: Optional[str] = None,
+        min_score: float = 3.0,
     ) -> None:
         
         """
@@ -522,11 +638,15 @@ class ZOOM_SC(ZOOM):
         group : str, optional
             Column name indicating the cell groups, based on which p-values are adjusted, 
             must be present in `self.adata.obs`, only used for `group_bh`.
+        min_score : float, default 3.0
+            Display norm_score as sig_score only when norm_score > min_score
+            and p_adj < alpha. Does not change raw scores or p-values.
 
         Returns
         -------
         None
-            Results stored in `self.SBP_scores`.
+            Results stored in `self.SBP_scores` and `self.obs` (self.adata.obs).
+            Non-significant cells have NaN in sig_score.
             
         References
         ----------
@@ -571,6 +691,12 @@ class ZOOM_SC(ZOOM):
                 f"The argument `fdr_method` must be one of {fdr_exist}. "
                 f"However, the provided value `{fdr_method}` is invalid. "
             )
+        significant = (self.SBP_scores['p_adj'] < alpha) & (self.SBP_scores['norm_score'] > min_score)
+        self.SBP_scores['sig_score'] = self.SBP_scores['norm_score'].where(significant)
+        for column in self.SBP_scores:
+            # Do not replace categorical group annotations with result metadata.
+            if column != group:
+                self.adata.obs[column] = self.SBP_scores[column]
         return None
     
     def downstream_ans(

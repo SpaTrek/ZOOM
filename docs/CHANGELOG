@@ -1,3 +1,9 @@
+Unreleased
+==========
+Fix group_bh boundaries, align tutorial-facing Python APIs, make file and R-script
+paths configurable, declare package dependencies, and add regression tests.
+See :doc:`compatibility` for validation scope and inputs still required.
+
 0.0.1 (December 20, 2025)
 ==========================
 Initial release of ``zoom``, a Python-based integrative framework for linking macroscopic and mesoscopic spatial brain phenotypes (SBPs) with microscopic molecular, cellular information.

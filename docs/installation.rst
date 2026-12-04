@@ -2,12 +2,10 @@ Installation Guide
 ==================
 
 .. note::
-   Since ``zoom`` involves the processing and integration of multiple modalities of data, a relatively 
-   large number of Python packages are involved. Installation via ``pip`` will only automatically include 
-   those packages essential for the core workflow of ``zoom``. Nevertheless, during development, we also 
-   prepared several functions for the preprocessing of spatial brain phenotypes (SBPs) and single-cell RNA 
-   sequencing (scRNA-seq) dataset, which necessitate the configuration of additional Python packages or 
-   the setup of an R environment.
+   ``pip install .`` installs the Python dependencies in ``requirements.txt``,
+   including abagen and neuromaps. The hdWGCNA launcher additionally requires
+   an R environment and the external scripts described below. Atlas and
+   transcriptomic data must be supplied separately.
 
 Installation requirements
 -------------------------
@@ -55,16 +53,23 @@ Installation
 
     $ conda create -n zoom_env python=3.9
     $ conda activate zoom_env
-    $ cd ZOOM-main
-
-Install other requirements:
-
-.. code-block:: bash
-
-    $ pip install -r requirements.txt
+    $ git clone https://github.com/SpaTrek/ZOOM.git
+    $ cd ZOOM
 
 Install ``zoom``:
 
 .. code-block:: bash
 
     $ pip install .
+
+
+The Python R launcher no longer assumes an author-specific server directory.
+Use ``run_hdWGCNA_py(R=None, ..., script_dir="/path/to/R/scripts")`` with Rscript
+on PATH (or specify ``rscript="/path/to/Rscript"``). Set ``R="module-name"`` only
+on systems that provide environment modules. ``ZOOM_R_SCRIPTS`` is an alternative
+to ``script_dir``. The launcher needs ``Metacell.R``, ``run_hdWGCNA.R`` and
+``ModulePreservation.R`` with the original command-line argument conventions.
+These three scripts are not included in the repository; the analysis-specific
+``paper/5.hdWGCNA/consensus_hdWGCNA.R`` is not a drop-in replacement. Missing
+scripts and failed R stages now raise actionable errors. A complete packaged
+hdWGCNA pipeline therefore still requires those external scripts and R dependencies.

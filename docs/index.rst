@@ -4,7 +4,7 @@
    contain the root `toctree` directive.
 
 Welcome to ZOOM's tutorial!
-****
+***************************
 
 ``zoom`` is a Python-based integrative framework for linking macroscopic and mesoscopic 
 spatial brain phenotypes (SBPs) with microscopic molecular, cellular information. 
@@ -25,6 +25,7 @@ Table of Contents
 
    installation.rst
    usage.rst
+   compatibility.rst
    changes.rst
    api.rst
    references.rst

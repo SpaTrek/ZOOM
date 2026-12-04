@@ -30,7 +30,10 @@ stable expression patterns. Here we use the negative direction of the sensorimot
 The results produced by the above code are added directly to ``zoom_obj.obs``. The ``norm_score`` column 
 contains normalized enrichment scores, and the ``sig_score`` column contains the normalized enrichment 
 scores for cells meeting the significance criteria (adjusted p < ``alpha`` and ``norm_score`` > ``min_score``). 
-Both can be visualized using ``scanpy``.
+Both can be visualized using ``scanpy`` with ``zoom_obj.adata``. ``zoom_obj.obs``
+is an alias of ``zoom_obj.adata.obs``; the full table also remains available as
+``zoom_obj.SBP_scores``. Cells failing either threshold have ``NaN`` in ``sig_score``;
+``min_score`` does not change normalized scores or p-values.
 
 .. figure::  images/umap_SVG_score.png
    :align:   center
@@ -45,7 +48,7 @@ Both can be visualized using ``scanpy``.
     output of ZOOM be interpreted in conjunction with results from multiple sources. Of course, you can also use 
     Benjamini-Hochberg FDR correction by specifying ``fdr_method="fdr_bh"`` and set a more stringent ``alpha``.
 
-Arguments to :func:`zoom.prepare.abagen_ctx`
+Arguments to the scoring method
 ++++++++++++++++++++++++++++++++++++++++++++
 
 .. class:: direction bool
@@ -174,14 +177,14 @@ analysis:
     significantly enriched subpopulations to other transcriptionally similar cells that are not enriched for 
     the target SBP, thus we use the ``Cluster`` annotation as the reference.
 
-Arguments to :func:`zoom.prepare.abagen_ctx`
+Arguments to the downstream method
 ++++++++++++++++++++++++++++++++++++++++++++
 
 .. class:: flag_DEG bool, default True
 
   If True, perform the differential expression analysis for all significantly enriched subpopulations.
 
-.. class:: flag_region bool, default False
+.. class:: flag_region bool, default True
 
   If True, perform the brain region enrichment analysis for all significantly enriched subpopulations.
 
@@ -201,7 +204,7 @@ Arguments to :func:`zoom.prepare.abagen_ctx`
 .. class:: region_col str, optional
 
   Column name specifying brain region identity, must be present in ``ZOOM_SC.adata.obs``. If you did not include any 
-  anatomically comprehensive scRNA-seq dataset, we recommend you to skip brain region enrichment by default.
+  anatomically comprehensive scRNA-seq dataset, set ``flag_region=False`` to skip brain region enrichment.
 
 .. class:: batch_col str, default None
 
@@ -216,3 +219,12 @@ Arguments to :func:`zoom.prepare.abagen_ctx`
 
   Column name specifying biological replicates. If specified, brain region enrichment analysis will be 
   iterated for all valid reliacates. Must be present in ``ZOOM_SC.adata.obs``.
+
+For donor-level region enrichment, donors with no significant cells have an
+undefined enrichment distribution and are excluded. Only regions observed in
+all remaining donors are compared. ``Std`` is the population standard deviation
+across donors; at least two donors are needed for a p-value. The one-sided test
+uses log enrichment, with values below 1e-6 floored before taking the log;
+untestable p-values remain NaN and are excluded from BH correction. These rules
+replace the previously failing donor branch and make zero-enrichment handling
+explicit.

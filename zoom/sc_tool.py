@@ -9,16 +9,58 @@ import numpy as np
 import pandas as pd
 import gseapy as gp
 import os
+import warnings
+import shlex
+import shutil
+from pathlib import Path
 from scipy.stats import ttest_1samp
 from statsmodels.stats.multitest import multipletests
 from scipy.stats import gmean, rankdata
-from multiprocessing import Pool
 from tqdm import tqdm
 import scipy.sparse as sp
 from joblib import Parallel, delayed
 import subprocess
 from typing import (Tuple, Union, Optional, Dict, Any)
 from zoom.data_loader import load_sc, load_df
+
+
+def _gene_stats(adata, DS=None, require_ds=False):
+    """Align gene metadata by name without inventing differential stability."""
+    stats = adata.uns.get('GENE_STATS', pd.DataFrame(index=adata.var_names))
+    if not isinstance(stats, pd.DataFrame) or not stats.index.is_unique:
+        raise ValueError("adata.uns['GENE_STATS'] must be a DataFrame with unique gene names.")
+    stats = stats.reindex(adata.var_names).copy()
+    if DS is not None:
+        ds = load_df(DS)
+        if 'DS' not in ds or not ds.index.is_unique:
+            raise ValueError("DS must have a 'DS' column and unique gene names as its index.")
+        stats['DS'] = ds['DS'].reindex(adata.var_names)
+    if require_ds and ('DS' not in stats or not np.isfinite(stats['DS']).all()):
+        raise ValueError(
+            "Provide DS=hcp_ds from prepare.abagen_ctx (or a DS CSV/DataFrame) "
+            "for every retained gene, or store it in adata.uns['GENE_STATS']['DS']. "
+            "Differential stability cannot be inferred from single-cell expression alone."
+        )
+    adata.uns['GENE_STATS'] = stats
+    return stats
+
+
+def _ensure_neighbors(adata, d):
+    """Reuse a supplied graph; otherwise prepare the graph needed by GSS."""
+    if 'distances' not in adata.obsp:
+        if adata.n_obs < 3 or d < 2:
+            raise ValueError('GSS requires at least 3 cells and d >= 2.')
+        sc.pp.neighbors(adata, n_pcs=min(30, adata.n_obs - 1, adata.n_vars - 1),
+                        n_neighbors=min(d, adata.n_obs - 1))
+
+
+def _warn_gss_limit(gss_limit):
+    if gss_limit is not None:
+        warnings.warn(
+            'gss_limit is deprecated and has no effect. The published implementation '
+            'does not clip GSS; clipping would change downstream scores.',
+            FutureWarning, stacklevel=3,
+        )
 
 def preprocess(
     adata: ad.AnnData,
@@ -27,20 +69,23 @@ def preprocess(
     min_cells: int,
     d: int,
     expression: pd.DataFrame,
-    DS: Union[os.PathLike, pd.DataFrame],
-) -> ad.AnnData:
+    DS: Union[os.PathLike, pd.DataFrame] = None,
+) -> Tuple[pd.DataFrame, ad.AnnData]:
     
     """
-    Calculates the gene expression rank for each cell.
+    Prepare common genes, neighbor graph and differential-stability metadata.
 
     Parameters
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
+
         - `adata.X` should contain the raw or normalized expression data.
     QC : bool
         If True, filter low-quality genes and cells through scanpy
+
         - sc.pp.filter_cells(adata, min_genes=min_genes)
+
         - sc.pp.filter_genes(adata, min_cells=min_cells)
     d : int
         Number of nearest neighbors for each cell.
@@ -51,11 +96,11 @@ def preprocess(
 
     Returns
     -------
+    expression : pd.DataFrame
+        The AHBA gene expression containing common genes only.
     adata : ad.AnnData
         The AnnData object containing common genes only and
         gene-level differential stability information.
-    expression : pd.DataFrame
-        The AHBA gene expression containing common genes only.
     """
     
     # Load scRNA-seq data
@@ -66,25 +111,26 @@ def preprocess(
         sc.pp.filter_genes(adata, min_cells=min_cells)
         
     # Find nearest neighbors for each cell
-    sc.pp.neighbors(adata, n_pcs=30, n_neighbors=d)
+    if 'gss' not in adata.layers:
+        _ensure_neighbors(adata, d)
     
     # Keep commnon genes between scRNA-seq data and AHBA
     sc_genes = list(adata.var_names)
     ahba_genes = list(expression.columns)
     common_genes = [g for g in ahba_genes if g in set(sc_genes)]
     expression = expression.loc[:, common_genes]
-    DS = load_df(DS)
-    DS = DS.loc[common_genes]
+    if not common_genes:
+        raise ValueError('No common genes between expression and adata.var_names.')
     adata = adata[:, common_genes].copy()    
     # Add DS on the AnnData object
-    adata.uns['GENE_STATS'] = DS    
+    _gene_stats(adata, DS, require_ds=True)
     return expression, adata
 
 def _rank_cell(data):
     """Help function for ranking single-cell"""
     return rankdata(data, method="average").astype(np.float32)
 
-def rank_expression(adata: ad.AnnData) -> ad.AnnData:
+def rank_expression(adata: ad.AnnData, n_jobs: int = -1) -> ad.AnnData:
     
     """
     Calculates the gene expression rank for each cell.
@@ -93,6 +139,8 @@ def rank_expression(adata: ad.AnnData) -> ad.AnnData:
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
+    n_jobs : int, default -1
+        Number of parallel workers; -1 uses CPUs available to joblib.
 
     Returns
     -------
@@ -101,30 +149,37 @@ def rank_expression(adata: ad.AnnData) -> ad.AnnData:
         containing the gene expression rank matrix.
     """
 
-    expr_mtx = adata.X.toarray()
+    expr_mtx = adata.X.toarray() if sp.issparse(adata.X) else np.asarray(adata.X)
     n_cells = adata.n_obs
 
     # Parallel computation
-    with Pool() as pool:
-        results = list(tqdm(pool.imap(_rank_cell, expr_mtx),
-                            total=n_cells, desc="Computing ranks per cell"))    
+    results = Parallel(n_jobs=n_jobs)(
+        delayed(_rank_cell)(row)
+        for row in tqdm(expr_mtx, total=n_cells, desc="Computing ranks per cell")
+    )
     adata.layers['rank'] = np.vstack(results)
     return adata
 
 def compute_gss(
     adata: ad.AnnData,
-    n_jobs: int
+    n_jobs: int = -1,
+    *,
+    d: int = 50,
+    gss_limit: Optional[float] = None,
 ) -> ad.AnnData:
     
     """
-    Calculates the gene expression rank for each cell.
+    Compute GSS, preparing missing neighbors, ranks and gene metadata.
 
     Parameters
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
-    gss_limit : float
-        Allowed maximum GSS value to avoid over-representation.
+    d : int, default 50
+        Number of neighbors when no distances graph has been supplied.
+        Existing distances and rank layers are reused.
+    gss_limit : float, optional
+        Deprecated compatibility argument; no clipping is performed.
     n_jobs : int
         Number of cores for parallel computation.    
 
@@ -141,6 +196,14 @@ def compute_gss(
     Nature 641 932-941 (2025).
     """
     
+    _warn_gss_limit(gss_limit)
+    if adata.n_obs == 0 or adata.n_vars == 0:
+        raise ValueError('GSS requires nonempty cell and gene axes.')
+    _ensure_neighbors(adata, d)
+    if 'rank' not in adata.layers:
+        rank_expression(adata, n_jobs=n_jobs)
+    _gene_stats(adata)
+
     # Compute geometric mean of gene ranks
     rank_mtx = adata.layers["rank"].astype(np.float32)
     gm_all = gmean(rank_mtx, axis=0).reshape(-1,1)
@@ -149,7 +212,9 @@ def compute_gss(
     frac_all = (np.asarray(adata_X_bool.sum(axis=0)).flatten()).reshape(-1,1)/adata_X_bool.shape[0]
     
     # Find nearest neighbors for each cell
-    D = adata.obsp["distances"]
+    D = sp.csr_matrix(adata.obsp["distances"])
+    if np.any(np.diff(D.indptr) == 0):
+        raise ValueError('Every cell must have at least one neighbor in distances.')
     indptr = D.indptr.astype(np.int64)
     indices = D.indices.astype(np.int64)
     
@@ -185,7 +250,7 @@ def compute_gss(
     # Add GSS statistics to AnnData object
     gss_max = adata.layers["gss"].max(axis=0)
     gss_max = gss_max.toarray().ravel()
-    adata.uns['GENE_STATS']["gss_max"] = gss_max
+    adata.uns['GENE_STATS']["gss_max"] = pd.Series(gss_max, index=adata.var_names)
     del adata.layers['rank']
     return adata
 
@@ -308,7 +373,9 @@ def _compute_raw_score(
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
+
         - `adata.X` should have underwent gene specificity score normalization.
+
         - `adata.uns['GENE_STATS']` should be present.
     gene_list : list
         SBP-relevant gene list.
@@ -457,16 +524,23 @@ def score_cell_zoom(
     """
     Calculates single-cell SBP-relevant enrichment scores.
 
+    Based on the single-cell scoring and spatial-null approaches in [1]_ and [2]_.
+
     Parameters
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
+
         - `adata.X` should have underwent gene specificity score normalization.
+
         - `adata.uns['GENE_STATS']` should be present.
     gene_rep : pd.DataFrame
         Results for PLS-R, must contain following columns:
+
         - weight_key: Column name indicating the original gene weights for scoring.
+
         - sign_key: Column name indicating the direction of genes.
+
         - p_perm_key: Column name indicating the permutation p-values.
     weight_perm : pd.DataFrame
         Gene weights in permutation tests.
@@ -496,9 +570,13 @@ def score_cell_zoom(
     -------
     df_res : pd.DataFrame
         Results of single-cell SBP-relevant enrichment scores and other statistics.
+
         - raw_socre: Raw enrichment scores.
+
         - norm_score: Normalized enrichment scores.
+
         - p_perm: Single-cell level p-values estimated on spatial permutation tests of the same cell.
+
         - pval: Pooled p-value estimated on all permutation tests, all cells
         
     References
@@ -645,10 +723,30 @@ def group_bh(
     J. Am. Stat. Assoc. 105, 1215-1227 (2010).
     """
     
+    # Validate labels before grouping; missing groups must not silently lose cells.
+    if not 0 < alpha < 1:
+        raise ValueError('alpha must be between 0 and 1.')
+    if group not in adata.obs:
+        raise ValueError('group must name a column in adata.obs.')
+    if (not df_res.index.is_unique or not adata.obs.index.is_unique or
+            len(df_res) != len(adata.obs) or not df_res.index.isin(adata.obs.index).all()):
+        raise ValueError('df_res and adata.obs must contain the same unique cell names.')
+    if adata.obs[group].isna().any():
+        raise ValueError('Group labels must not be missing.')
+    if not df_res[pval].between(0, 1).all():
+        raise ValueError('p-values must be finite numbers between 0 and 1.')
+    df_res = df_res.copy()
     # Initialization
     N = df_res.shape[0]
     df_res[group] = adata.obs[group]
+    if N == 0:
+        df_res['p_w'] = pd.Series(index=df_res.index, dtype=float)
+        df_res['p_rank'] = pd.Series(index=df_res.index, dtype=int)
+        df_res['p_adj'] = pd.Series(index=df_res.index, dtype=float)
+        df_res[f'p_fdr{alpha}'] = pd.Series(index=df_res.index, dtype=object)
+        return df_res.reindex(adata.obs.index)
     pi_0 = sum(df_res[pval]>alpha)/N
+    no_discoveries = not (df_res[pval] < alpha).any()
     # Get cell counts for each group
     group_counts = dict(df_res[group].value_counts())
     group_counts_sig = dict(df_res[df_res[pval]<alpha][group].value_counts())    
@@ -657,7 +755,8 @@ def group_bh(
     result_pw = pd.Series(index=df_res.index, dtype=float, name='p_w')
     for g, df_grp in df_res.groupby(group, observed=False):
         g_count = group_counts[g]
-        g_count_sig = group_counts_sig[g]
+        # Ordinary string columns omit groups with no discoveries from value_counts.
+        g_count_sig = group_counts_sig.get(g, 0)
         if g_count_sig==0:
             w_g = 10000
         else:
@@ -669,8 +768,13 @@ def group_bh(
     df_res['p_w'] = result_pw
     df_res = df_res.sort_values(by='p_w')
     df_res['p_rank'] = range(1,N+1)
-    df_res['p_adj'] = (df_res['p_w']*N*(1-pi_0))/df_res['p_rank']
-    df_res["p_adj"] = df_res["p_adj"][::-1].cummin()[::-1]
+    if no_discoveries:
+        # When pi_0 == 1, multiplying a finite fallback weight by (1-pi_0)
+        # otherwise turns every adjusted p-value into zero.
+        df_res['p_adj'] = 1.0
+    else:
+        df_res['p_adj'] = (df_res['p_w']*N*(1-pi_0))/df_res['p_rank']
+        df_res["p_adj"] = df_res["p_adj"][::-1].cummin()[::-1].clip(0, 1)
     df_res[f'p_fdr{alpha}'] = np.where(df_res['p_adj']<alpha, 'True', 'False')
     df_res = df_res.reindex(adata.obs.index)
     return df_res
@@ -693,6 +797,7 @@ def downstream_DEG(
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
+
         - `adata.X` should have underwent gene specificity score normalization.
     df_res : pd.DataFrame
         Results of single-cell SBP-relevant enrichment scores and other statistics.
@@ -715,6 +820,7 @@ def downstream_DEG(
         cell group are stored.
     """
     
+    adata.uns['DEG'] = {}
     # If no significant cell is found, skip this function
     if sum(df_res[f'p_fdr{alpha}']=='True')==0:
         print("No significant cell is found.")
@@ -731,12 +837,14 @@ def downstream_DEG(
         # Compute differentially expressed genes for each selected group
         for g in sig_groups:
             adata_sub = adata[adata.obs[group]==g].copy()
-            if sum(adata_sub.obs["Sig"]=="Significant") < 2:
+            if (sum(adata_sub.obs["Sig"]=="Significant") < 2 or
+                    sum(adata_sub.obs["Sig"]=="Non-significant") < 2):
                 continue
             if rank_method == 'logreg':
                 sc.tl.rank_genes_groups(
                     adata_sub, 
                     groupby='Sig', 
+                    groups=['Significant'], reference='Non-significant',
                     method=rank_method, 
                     max_iter=max_iter
                 )
@@ -744,11 +852,12 @@ def downstream_DEG(
                 sc.tl.rank_genes_groups(
                     adata_sub, 
                     groupby='Sig', 
+                    groups=['Significant'], reference='Non-significant',
                     method=rank_method
                 )
-            gene_rnk = adata_sub.uns["rank_genes_groups"]["names"]
-            gene_rnk = np.array([t[0] for t in gene_rnk])
-            gene_rnk = pd.DataFrame(adata_sub.uns["rank_genes_groups"]["scores"], index=gene_rnk)
+            ranking = adata_sub.uns['rank_genes_groups']
+            gene_rnk = pd.DataFrame({'Deviation': ranking['scores']['Significant']},
+                                    index=pd.Index(ranking['names']['Significant'], name='gene'))
             adata.uns['DEG'][g] = gene_rnk            
     return adata
 
@@ -772,6 +881,7 @@ def downstream_region_enrich(
     ----------
     adata : ad.AnnData
         The AnnData object containing expression data.
+
         - `adata.X` should have underwent gene specificity score normalization.
     df_res : pd.DataFrame
         Results of single-cell SBP-relevant enrichment scores and other statistics.
@@ -807,97 +917,85 @@ def downstream_region_enrich(
     multi-modal profiling of projection neurons. Nat. Commun. 16, 5557 (2025).
     """
     
-    # If no significant cell is found, skip this function
-    if sum(df_res[f'p_fdr{alpha}']=='True')==0:
-        print("No significant cell is found.")
-    else:
-        adata.uns['Region Enrichment'] = {}
-        # Find pre-defined cell groups containing significant cells
-        adata.obs['norm_score'] = df_res['norm_score']
-        adata.obs[f'p_fdr{alpha}'] = df_res[f'p_fdr{alpha}']
-        adata.obs["Sig"] = np.where(
-            (adata.obs["norm_score"]>min_score)&(adata.obs[f"p_fdr{alpha}"]=="True"),
-            "Significant", "Non-significant"
-        )
-        sig_groups = list(adata.obs[adata.obs['Sig']=='Significant'][group].unique())
-        # Compute region enrichment for each selected group
-        for g in sig_groups:
-            region_enrich_g = {}
-            df_g = adata.obs[(adata.obs[group]==g) &
-                             (adata.obs[batch_col].isin(dataset))]
-            if indvd_col is None:
-                counts_all = dict(df_g[region_col].value_counts())
-                prop_all = {k:v/sum(counts_all.values()) for k,v in counts_all.items()}
-                counts_sig = dict(df_g[df_g['Sig']=='Significant'][region_col].value_counts())
-                prop_sig = {k:v/sum(counts_sig.values()) for k,v in counts_sig.items()}
-            
-                for r in counts_all.keys():
-                    if prop_all[r] != 0:
-                        enrich = prop_sig[r]/prop_all[r]
-                        region_enrich_g[r] = enrich
-                region_enrich_g = pd.DataFrame(
-                    region_enrich_g.values(),
-                    region_enrich_g.keys(),
-                    columns=['Region Enrichment']
-                )
-                
-            else:
-                region_enrich_g = {}
-                indvds = list(df_g[indvd_col].unique())
-                # Compute region enrichment for all individuals, respectively
-                for i in indvds:
-                    region_enrich_g_i = {}
-                    df_g_i = df_g[df_g[indvd_col]==i]
-                    counts_all = dict(df_g_i[region_col].value_counts())
-                    prop_all = {k:v/sum(counts_all.values()) for k,v in counts_all.items()}
-                    counts_sig = dict(df_g_i[df_g_i['Sig']=='Significant'][region_col].value_counts())
-                    prop_sig = {k:v/sum(counts_sig.values()) for k,v in counts_sig.items()}
-                    for r in counts_all.keys():
-                        if prop_all[r] != 0:
-                            enrich = prop_sig[r]/prop_all[r]
-                            region_enrich_g_i[r] = enrich
-                    region_enrich_g_i = pd.DataFrame(
-                        region_enrich_g_i.values(),
-                        region_enrich_g_i.keys(),
-                        columns=['Region Enrichment']
-                    )
-                    region_enrich_g[i] = region_enrich_g_i
-                # Concatenate results from different individuals
-                common_idx = set.intersection(*[set(df.index) for df in region_enrich_g.values()])
-                common_idx = sorted(common_idx)
-                dfs = [df.loc[common_idx] for df in region_enrich_g.values()]
-                region_enrich_g = pd.concat(dfs, axis=1)
-                # Compute mean and standard error across individuals
-                region_enrich_g["Mean"] = region_enrich_g.mean(axis=1)
-                region_enrich_g["Std"] = region_enrich_g.std(axis=1)
-                n = region_enrich_g.index[region_enrich_g.eq("Mean").any(axis=1)][0]
-                region_enrich_g.iloc[:n, :].columns = [f"Indvd{i+1}" for i in range(n)]
-                
-                # Apply one-sample T-test
-                def row_ttest(row):
-                    values = row[[f"Indvd{i+1}" for i in range(n)]].values
-                    values = np.log(values) + 1e-6
-                    t_stat, p_two_tailed = ttest_1samp(values, popmean=0)
-                    if t_stat > 0:
-                        p_one_tailed = p_two_tailed/2
-                    else:
-                        p_one_tailed = 1 - p_two_tailed/2
-                    return p_one_tailed
-                region_enrich_g["p-value"] = region_enrich_g.apply(row_ttest, axis=1)
-                _, region_enrich_g["p-fdr"], _, _ = multipletests(region_enrich_g["p-value"], method="fdr_bh")
-                region_enrich_g = region_enrich_g.reindex(order)
-            adata.uns['Region Enrichment'][g] = region_enrich_g
+    required = [group, region_col]
+    if dataset is not None:
+        required.append(batch_col)
+    if indvd_col is not None:
+        required.append(indvd_col)
+    if any(column not in adata.obs for column in required):
+        raise ValueError('Region enrichment requires valid group, region and requested batch/donor columns.')
+    adata.uns['Region Enrichment'] = {}
+    adata.obs['norm_score'] = df_res['norm_score']
+    adata.obs[f'p_fdr{alpha}'] = df_res[f'p_fdr{alpha}']
+    adata.obs['Sig'] = np.where(
+        (adata.obs['norm_score'] > min_score) & (adata.obs[f'p_fdr{alpha}'] == 'True'),
+        'Significant', 'Non-significant',
+    )
+    sig_groups = adata.obs.loc[adata.obs.Sig == 'Significant', group].unique()
+
+    def enrichment(frame):
+        counts = frame[region_col].value_counts()
+        counts = counts[counts > 0]
+        selected = frame.loc[frame.Sig == 'Significant', region_col].value_counts()
+        if counts.empty or selected.sum() == 0:
+            return None  # No defined significant-cell distribution for this donor.
+        selected = selected.reindex(counts.index, fill_value=0)
+        return (selected / selected.sum()) / (counts / counts.sum())
+
+    for g in sig_groups:
+        frame = adata.obs[adata.obs[group] == g]
+        if dataset is not None:
+            frame = frame[frame[batch_col].isin(dataset)]
+        if indvd_col is None:
+            result = enrichment(frame)
+            if result is not None:
+                adata.uns['Region Enrichment'][g] = result.to_frame('Region Enrichment')
+            continue
+        donor_scores = {}
+        for donor, donor_frame in frame.groupby(indvd_col, observed=True):
+            values = enrichment(donor_frame)
+            if values is not None:
+                donor_scores[donor] = values
+        if not donor_scores:
+            continue
+        result = pd.concat(donor_scores, axis=1, join='inner').sort_index()
+        result.attrs['donor_ids'] = [str(donor) for donor in result.columns]
+        donor_cols = [f'Indvd{i+1}' for i in range(len(result.columns))]
+        result.columns = donor_cols
+        result['Mean'] = result[donor_cols].mean(axis=1)
+        # Population SD matches the tutorial's displayed values.
+        result['Std'] = result[donor_cols].std(axis=1, ddof=0)
+
+        def row_ttest(row):
+            values = row[donor_cols].to_numpy(dtype=float)
+            if len(values) < 2:
+                return np.nan
+            # Floor before taking the logarithm, so zero enrichment stays finite.
+            values = np.log(np.maximum(values, 1e-6))
+            if np.ptp(values) == 0:
+                return 0.0 if values[0] > 0 else 1.0
+            t_stat, p_two_tailed = ttest_1samp(values, popmean=0)
+            return p_two_tailed / 2 if t_stat > 0 else 1 - p_two_tailed / 2
+
+        result['p-value'] = result.apply(row_ttest, axis=1)
+        result['p-fdr'] = np.nan
+        valid = result['p-value'].notna()
+        if valid.any():
+            result.loc[valid, 'p-fdr'] = multipletests(result.loc[valid, 'p-value'], method='fdr_bh')[1]
+        adata.uns['Region Enrichment'][g] = result.sort_values('Mean', ascending=False)
     return adata
-            
+
+
 def run_hdWGCNA_py(
-    R: str,
+    R: Optional[str],
     pwd: os.PathLike,
     seurat_rds: os.PathLike,
     celltype_col: str,
     batch_col: str,
     reduction: str,
     default: bool,
-    PARAMS: Optional[Dict[str, Any]]=None
+    PARAMS: Optional[Dict[str, Any]]=None,
+    *, script_dir: os.PathLike = None, rscript: str = "Rscript",
 ) -> None:
     
     """
@@ -905,8 +1003,8 @@ def run_hdWGCNA_py(
 
     Parameters
     ----------
-    R : str
-        R version, load as `module load {R}` on terminal.
+    R : str or None
+        Optional environment-module name. Pass None to use Rscript on PATH.
     pwd : os.PathLike
         File path containing the Seurat object of scRNA-seq data.
     seurat_rds : os.PathLike
@@ -920,23 +1018,40 @@ def run_hdWGCNA_py(
     default : bool
         If True, run this pipeline with default setting, `PARAMS` must be
         provided else.
+    script_dir : path-like, optional
+        Directory containing Metacell.R, run_hdWGCNA.R and ModulePreservation.R.
+        Can also be set with ZOOM_R_SCRIPTS. These scripts are not bundled.
+    rscript : str, default "Rscript"
+        Rscript executable name or path.
     PARAMS : dict
         Specify customed arguments, must contain following arguments:
+
         - k: Number of nearest neighbors to aggregate (default=50).
+
         - max_shared: The maximum number of cells to be shared across two meta-cells (default=15).
+
         - min_cells: The minimum number of cells in a particular group to construct meta-cells (default=100).
+
         - min_metacell: Minimum number of meta-cells a group must include (default=100).
+
         - deepSplit: The sensitivity of the dynamic tree cut algorithm in hierarchical clustering (default=4).
+
         - pamStage: Whether the Partitioning Around Medoids (PAM) refinement step is applied (default=FALSE).
+
         - detectCutHeight: The cut height threshold used during the module detection (default=0.995).
+
         - minModuleSize: The minimum number of genes required for a cluster to be considered a module (default=50).
+
         - mergeCutHeight: The threshold for merging modules based on the dissimilarity of their eigengenes (default=0.2).
+
         - n_permutations: Number of permutations for the module preservation test (default=500).
+
         - seed: Random seed for reproducibility (default=0).
 
     Returns
     -------
     None. Results files will be saved during running process.
+    A failed R stage raises subprocess.CalledProcessError and stops the pipeline.
         
     References
     ----------
@@ -954,49 +1069,51 @@ def run_hdWGCNA_py(
     is required, we recommend using the R code for this part directly.
     """
     
-    # Fetch R code files (development stage)
-    R_pwd = "/slurm/home/yrd/liaolab/nieshuyang/ZOOM/R"
-    Metacell_R = f"{R_pwd}/Metacell.R"
-    run_hdWGCNA_R = f"{R_pwd}/run_hdWGCNA.R"
-    ModulePreservation_R = f"{R_pwd}/ModulePreservation.R"
-    
-    # Start up a shell to run command lines
-    shell = subprocess.Popen(["/bin/bash"], stdin=subprocess.PIPE, text=True)
-    
-    # Run hdWGCNA pipeline and module preservation statistics on R with default setting.
-    if default:
-        shell.stdin.write(f"""
-        module load {R}
-        Rscript {Metacell_R} {pwd} {seurat_rds} {celltype_col} {batch_col} {reduction} \n
-        Rscript {run_hdWGCNA_R} {pwd} {seurat_rds} {celltype_col} {batch_col} \n
-        Rscript {ModulePreservation_R} {pwd} {seurat_rds} {celltype_col} {batch_col} \n
-        """)
-        shell.stdin.flush()
-    else:
-        k = PARAMS['k']
-        max_shared = PARAMS['max_shared']
-        min_cells = PARAMS['min_cells']
-        min_metacell = PARAMS['min_metacell']
-        deepSplit = PARAMS['deepSplit']
-        pamStage = PARAMS['pamStage']
-        detectCutHeight = PARAMS['detectCutHeight']
-        minModuleSize = PARAMS['minModuleSize']
-        mergeCutHeight = PARAMS['mergeCutHeight']
-        n_permutations = PARAMS['n_permutations']
-        seed = PARAMS['seed']
-        
-        shell.stdin.write(f"""
-        module load {R}
-        Rscript {Metacell_R} {pwd} {seurat_rds} {celltype_col} {batch_col} {reduction} {k} {max_shared} {min_cells} {seed} \n
-        Rscript {run_hdWGCNA_R} {pwd} {seurat_rds} {celltype_col} {batch_col} {min_metacell} {deepSplit} {pamStage} {detectCutHeight} {minModuleSize} {mergeCutHeight} {seed} \n
-        Rscript {ModulePreservation_R} {pwd} {seurat_rds} {celltype_col} {batch_col} {n_permutations} {seed} \n
-        """)
-        shell.stdin.flush()
-    
-    # Run the shell
-    shell.stdin.close()
-    shell.wait()
+    script_dir = script_dir or os.environ.get('ZOOM_R_SCRIPTS')
+    if script_dir is None:
+        raise ValueError(
+            'Provide script_dir= or set ZOOM_R_SCRIPTS to the directory containing '
+            'Metacell.R, run_hdWGCNA.R and ModulePreservation.R. These three '
+            'command-line scripts are not bundled with ZOOM.'
+        )
+    scripts = [Path(script_dir).expanduser().resolve() / filename for filename in
+               ['Metacell.R', 'run_hdWGCNA.R', 'ModulePreservation.R']]
+    missing = [str(path) for path in scripts if not path.is_file()]
+    if missing:
+        raise FileNotFoundError('Required R scripts not found: ' + ', '.join(missing))
+    workdir = Path(pwd).expanduser().resolve()
+    input_file = Path(seurat_rds).expanduser()
+    if not input_file.is_absolute():
+        input_file = workdir / input_file
+    if not input_file.is_file():
+        raise FileNotFoundError(f'Seurat input not found: {input_file}')
+    if not R and shutil.which(os.fspath(rscript)) is None:
+        raise FileNotFoundError('Rscript is not on PATH; provide rscript= or load the R environment.')
+    # Keep the original filename argument convention used by the external scripts.
+    common = [str(workdir), os.fspath(seurat_rds), celltype_col, batch_col]
+    arguments = [common + [reduction], common.copy(), common.copy()]
+    if not default:
+        keys = [
+            ['k', 'max_shared', 'min_cells', 'seed'],
+            ['min_metacell', 'deepSplit', 'pamStage', 'detectCutHeight',
+             'minModuleSize', 'mergeCutHeight', 'seed'],
+            ['n_permutations', 'seed'],
+        ]
+        missing = sorted({key for stage in keys for key in stage if PARAMS is None or key not in PARAMS})
+        if missing:
+            raise ValueError('PARAMS is missing: ' + ', '.join(missing))
+        for args, stage in zip(arguments, keys):
+            args.extend(PARAMS[key] for key in stage)
+    for script, args in zip(scripts, arguments):
+        args = [str(arg).upper() if isinstance(arg, bool) else str(arg) for arg in args]
+        command = [os.fspath(rscript), str(script)] + args
+        if R:
+            # Quote every argument, and stop if either module loading or R fails.
+            command = ['/bin/bash', '-lc',
+                       'set -e; module load ' + shlex.quote(R) + '; exec ' + shlex.join(command)]
+        subprocess.run(command, check=True, cwd=workdir)
     return None
+
 
 def gsea_perm(
     gene_rep: pd.DataFrame,
@@ -1018,7 +1135,9 @@ def gsea_perm(
     ----------
     gene_rep : pd.DataFrame
         Results for PLS-R, must contain following columns:
+
         - weight_key: Column name indicating the original gene weights for scoring.
+
         - sign_key: Column name indicating the direction of genes.
     weight_perm : pd.DataFrame
         Gene weights in permutation tests.
@@ -1040,9 +1159,13 @@ def gsea_perm(
     -------
     gsea_res : pd.DataFrame
         Results of spatial permutation test based GSEA.
+
         - index: Gene terms in `gene_sets`.
+
         - ES: Raw GSEA enrichment scores.
+
         - NES: Normalized GSEA enrichment scores.
+
         - p_perm: P-values inferred from spatial permutation test.
         
     References
@@ -1074,7 +1197,7 @@ def gsea_perm(
     # GSEA analysis on original gene ranking
     gsea_res = gp.prerank(
         rnk=df_rnk, gene_sets=gene_sets,
-        threads=-1, min_size=min_size, 
+        threads=1, min_size=min_size,
         max_size=max_size, permutation_num=0, 
         outdir=None, verbose=False
     )
@@ -1093,7 +1216,7 @@ def gsea_perm(
         df_rnk_p = pd.DataFrame(df_p['Weight'])
         gsea_res_p = gp.prerank(
             rnk=df_rnk_p, gene_sets=gene_sets,
-            threads=-1, min_size=min_size, 
+            threads=1, min_size=min_size,
             max_size=max_size, permutation_num=0, 
             outdir=None, verbose=False
         )
@@ -1127,7 +1250,12 @@ def gsea_perm(
             else:
                 count = sum(abs(ES_perm)>abs(ES))
             NES = -1*(ES/np.mean(ES_perm[ES_perm<0]))
+        else:
+            count, NES = n_perm, 0.0
         gsea_res.loc[term, 'NES'] = NES
         gsea_res.loc[term, 'p_perm'] = count/n_perm
+    gsea_res['p_perm_fdr'] = multipletests(
+        gsea_res['p_perm'].to_numpy(dtype=float), method='fdr_bh'
+    )[1]
     gsea_res = gsea_res.sort_values(by='p_perm')
     return gsea_res

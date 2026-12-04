@@ -45,6 +45,7 @@ extensions = [
 
 # Generate the API documentation when building
 autosummary_generate = True
+autosummary_generate_overwrite = False
 autodoc_default_options = {'members': True, 'inherited-members': True}
 numpydoc_show_class_members = False
 autoclass_content = "class"
@@ -65,7 +66,7 @@ html_theme_options = {
     'titles_only': False
 }
 
-html_static_path = ['_static']
+html_static_path = []
 
 pygments_style = 'sphinx'
 

@@ -1,7 +1,5 @@
 .. _api_ref:
 
-.. currentmodule:: zoom
-
 API Documents
 =============
 
@@ -16,14 +14,14 @@ API Documents
    :no-members:
    :no-inherited-members:
 
-.. currentmodule:: zoom
+.. currentmodule:: zoom.core
 
 .. autosummary::
    :template: class.rst
    :toctree: generated/
 
-   zoom.core.ZOOM
-   zoom.core.ZOOM_SC
+   ZOOM
+   ZOOM_SC
 
 .. _ref_data:
 
@@ -33,15 +31,16 @@ API Documents
    :no-members:
    :no-inherited-members:
 
-.. currentmodule:: zoom
+.. currentmodule:: zoom.data_loader
 
 .. autosummary::
    :template: function.rst
    :toctree: generated/
 
-   zoom.data_loader.load_sc
-   zoom.data_loader.load_gii
-   zoom.data_loader.load_parc
+   load_df
+   load_sc
+   load_gii
+   load_parc
 
 .. _ref_prepare:
 
@@ -51,15 +50,16 @@ API Documents
    :no-members:
    :no-inherited-members:
 
-.. currentmodule:: zoom
+.. currentmodule:: zoom.prepare
 
 .. autosummary::
    :template: function.rst
    :toctree: generated/
 
-   zoom.prepare.abagen_ctx
-   zoom.prepare.process_SBP
-   zoom.prepare.fetch_medial_wall
+   fetch_atlas
+   abagen_ctx
+   process_SBP
+   fetch_medial_wall
 
 .. _ref_pls:
 
@@ -69,19 +69,22 @@ API Documents
    :no-members:
    :no-inherited-members:
 
-.. currentmodule:: zoom
+.. currentmodule:: zoom.pls_tool
 
 .. autosummary::
    :template: function.rst
    :toctree: generated/
 
-   zoom.pls_tool.optimal_component_eval
-   zoom.pls_tool.run_component_eval
-   zoom.pls_tool.model_eval
-   zoom.pls_tool.pls_perm
-   zoom.pls_tool.vip_perm
-   zoom.pls_tool.boot_pls1
-   zoom.pls_tool.pls1_perm
+   get_Q2
+   get_R2
+   get_vip2
+   optimal_component_eval
+   run_component_eval
+   model_eval
+   pls_perm
+   vip_perm
+   boot_pls1
+   pls1_perm
 
 .. _ref_sc:
 
@@ -91,18 +94,18 @@ API Documents
    :no-members:
    :no-inherited-members:
 
-.. currentmodule:: zoom
+.. currentmodule:: zoom.sc_tool
 
 .. autosummary::
    :template: function.rst
    :toctree: generated/
 
-   zoom.sc_tool.preprocess
-   zoom.sc_tool.rank_expression
-   zoom.sc_tool.compute_gss
-   zoom.sc_tool.select_ctrl
-   zoom.sc_tool.score_cell_zoom
-   zoom.sc_tool.group_bh
-   zoom.sc_tool.downstream_DEG
-   zoom.sc_tool.downstream_region_enrich
-   zoom.sc_tool.gsea_perm
+   preprocess
+   rank_expression
+   compute_gss
+   select_ctrl
+   score_cell_zoom
+   group_bh
+   downstream_DEG
+   downstream_region_enrich
+   gsea_perm
