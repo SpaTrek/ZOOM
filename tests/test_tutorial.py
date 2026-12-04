@@ -261,6 +261,111 @@ class TutorialTests(unittest.TestCase):
         self.assertIn('p_perm_fdr', nested['library'])
 
 
+class GSSCacheTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.expression, cls.sbp, cls.perms, cls.ds = model_inputs()
+        cls.cached = cells()
+        sct.compute_gss(cls.cached, d=5, n_jobs=1)
+        model = ZOOM(cls.expression, cls.sbp, cls.perms, best_comp=2, cv=4, n_jobs=1)
+        model.get_gene_contrib(metric='VIP')
+        cls.report = model.PLS_report
+        cls.weights = model.weight_perm
+        cls.signs = model.sign_perm
+
+    def construct(self, data, **kwargs):
+        options = dict(DS=self.ds, best_comp=2, cv=4, n_jobs=1)
+        options.update(kwargs)
+        obj = ZOOM_SC(data, self.expression, self.sbp, self.perms, **options)
+        obj.PLS_report = self.report.copy()
+        obj.weight_perm = self.weights.copy()
+        obj.sign_perm = self.signs.copy()
+        return obj
+
+    def score(self, obj, size):
+        obj.get_SBP_score(False, size, n_genebin=2,
+                          fdr_method='group_bh', group='Subcluster')
+        result = obj.SBP_scores.copy()
+        self.assertTrue(np.isfinite(result[['raw_score', 'norm_score', 'pval', 'p_adj']]).all().all())
+        return result
+
+    def test_same_instance_gene_size_changes_never_recompute_gss(self):
+        obj = self.construct(self.cached.copy(), processed=True)
+        before = obj.adata.X.copy()
+        stats = obj.adata.uns['GENE_STATS'].copy()
+        with patch.object(sct, 'compute_gss', side_effect=AssertionError('GSS recomputed')), \
+             patch.object(sct, 'rank_expression', side_effect=AssertionError('Ranks recomputed')), \
+             patch.object(sct, '_ensure_neighbors', side_effect=AssertionError('Neighbors recomputed')):
+            first = self.score(obj, 2)
+            other = self.score(obj, 3)
+            again = self.score(obj, 2)
+        pd.testing.assert_frame_equal(first, again)
+        self.assertFalse(np.allclose(first.raw_score, other.raw_score))
+        np.testing.assert_array_equal(obj.adata.X.toarray(), before.toarray())
+        pd.testing.assert_frame_equal(obj.adata.uns['GENE_STATS'], stats)
+
+    def test_missing_gss_is_computed_only_once(self):
+        for processed in (False, True):
+            with self.subTest(processed=processed), \
+                 patch.object(sct, 'compute_gss', wraps=sct.compute_gss) as compute:
+                obj = self.construct(cells(), processed=processed, QC=False, d=5)
+                first = self.score(obj, 2)
+                self.score(obj, 3)
+                again = self.score(obj, 2)
+                self.assertEqual(compute.call_count, 1)
+            pd.testing.assert_frame_equal(first, again)
+            np.testing.assert_array_equal(obj.adata.X.toarray(), self.cached.layers['gss'].toarray())
+
+    def test_gss_layer_retained_without_extra_matrix_copy(self):
+        for dense in (False, True):
+            with self.subTest(dense=dense):
+                data = self.cached.copy()
+                if dense:
+                    data.layers['gss'] = data.layers['gss'].toarray()
+                obj = self.construct(data, processed=True)
+                self.assertIn('gss', obj.adata.layers)
+                self.assertIs(obj.adata.X, obj.adata.layers['gss'])
+                self.assertIn('gss', data.layers)
+                actual = obj.adata.X if dense else obj.adata.X.toarray()
+                np.testing.assert_array_equal(actual, self.cached.layers['gss'].toarray())
+                np.testing.assert_array_equal(data.X.toarray(), self.cached.X.toarray())
+
+    def test_existing_gss_skips_raw_qc_with_default_processed(self):
+        data = self.cached[:, ::-1].copy()
+        with patch.object(sct, 'preprocess', side_effect=AssertionError('Raw QC repeated')), \
+             patch.object(sct, 'compute_gss', side_effect=AssertionError('GSS recomputed')):
+            # These thresholds would remove every cell/gene if raw QC ran.
+            obj = self.construct(data, min_genes=10000, min_cells=10000)
+        self.assertEqual(obj.adata.shape, self.cached.shape)
+        np.testing.assert_array_equal(obj.adata.X.toarray(), self.cached.layers['gss'].toarray())
+        pd.testing.assert_series_equal(obj.adata.uns['GENE_STATS'].DS, self.ds.DS, check_names=False)
+
+    def test_reconstruct_from_object_reuses_gss_and_scores(self):
+        first = self.construct(self.cached.copy(), processed=True)
+        expected = self.score(first, 2)
+        for processed in (False, True):
+            with self.subTest(processed=processed), \
+                 patch.object(sct, 'compute_gss', side_effect=AssertionError('GSS recomputed')):
+                rebuilt = self.construct(first.adata, processed=processed, DS=None)
+                actual = self.score(rebuilt, 2)
+            pd.testing.assert_frame_equal(expected, actual)
+            np.testing.assert_array_equal(first.adata.X.toarray(), rebuilt.adata.X.toarray())
+
+    def test_h5ad_roundtrip_reuses_gss_and_scores(self):
+        first = self.construct(self.cached.copy(), processed=True)
+        expected = self.score(first, 2)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'cached_gss.h5ad'
+            first.adata.write_h5ad(path)
+            with patch.object(sct, 'compute_gss', side_effect=AssertionError('GSS recomputed')):
+                restored = self.construct(path, DS=None)
+                actual = self.score(restored, 2)
+        # AnnData converts repeated string annotations to categorical on disk.
+        actual['Subcluster'] = actual['Subcluster'].astype(expected['Subcluster'].dtype)
+        pd.testing.assert_frame_equal(expected, actual)
+        np.testing.assert_array_equal(first.adata.X.toarray(), restored.adata.X.toarray())
+
+
 class ResourceTests(unittest.TestCase):
     def test_local_hcp_inputs_and_missing_resources(self):
         with tempfile.TemporaryDirectory() as directory:

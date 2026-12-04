@@ -475,9 +475,10 @@ class ZOOM_SC(ZOOM):
     DS : pd.DataFrame
         Gene-level differential stability(DS).
     processed : bool
-        If False, perprocess scRNA-seq data, skip preprocess pipeline else.
+        If False and no GSS layer is present, preprocess scRNA-seq data.
+        Existing GSS is reused regardless of this flag.
     QC : bool
-        If True, filter low-quality genes and cells through scanpy
+        If True, filter low-quality genes and cells during raw preprocessing
 
         - sc.pp.filter_cells(adata, min_genes=min_genes)
 
@@ -524,8 +525,9 @@ class ZOOM_SC(ZOOM):
         """
         Initializer of class ZOOM_SC, a subclass of ZOOM.
         
-        If the AnnData object (scRNA-seq data) has not been preprocessed yet, the
-        built-in preprocess line will strat:
+        If ``adata.layers['gss']`` exists, reuse it and skip raw preprocessing.
+        Otherwise, calculate GSS; when ``processed=False``, first run the
+        built-in preprocessing pipeline:
 
         - Filter low-quality cells and genes with
 
@@ -538,6 +540,10 @@ class ZOOM_SC(ZOOM):
         - Keep commnon genes between scRNA-seq data and AHBA and add `DS` on `adata`.
 
         - Calculate gene specificity scores.
+
+        GSS remains in ``adata.layers['gss']`` for reconstruction and h5ad
+        persistence. ``adata.X`` refers to the same matrix for downstream
+        scoring. Changing ``gene_size`` does not recompute GSS.
         
         Reference
         ---------
@@ -559,8 +565,9 @@ class ZOOM_SC(ZOOM):
         # Initialize parameters and results for this stage
         self.SBP_score = None
         self.SBP_scores = None
-        # Preprocess AHBA and scRNA-seq data
-        if not processed:
+        # A cached GSS matrix is already prepared for downstream analysis;
+        # raw-expression QC must not be applied to it on reconstruction.
+        if not processed and 'gss' not in self.adata.layers:
             self.expression, self.adata = sct.preprocess(
                 self.adata, QC, min_genes, 
                 min_cells, d, self.expression, DS,
@@ -581,8 +588,9 @@ class ZOOM_SC(ZOOM):
             maxima = self.adata.layers['gss'].max(axis=0)
             maxima = maxima.toarray() if hasattr(maxima, 'toarray') else maxima
             stats['gss_max'] = np.asarray(maxima).ravel()
+        # Keep the cache marker and share its matrix with X. Deleting the layer
+        # makes reconstruction mistake GSS in X for unprocessed RNA.
         self.adata.X = self.adata.layers['gss']
-        del self.adata.layers['gss']
 
     @property
     def obs(self):
@@ -608,6 +616,9 @@ class ZOOM_SC(ZOOM):
         """
         Calculate single-cell SBP-relevant enrichment scores and infer 
         statistical significance.
+
+        Reuses the GSS prepared at initialization. Repeated calls with a
+        different ``gene_size`` update scores without recomputing GSS.
 
         Parameters
         ----------

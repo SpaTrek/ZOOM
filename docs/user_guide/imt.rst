@@ -50,12 +50,35 @@ For a new phenotype, the default ``best_comp=None`` enables component selection.
 ``DS=hcp_ds`` supplies the donor differential stability computed on the preparation
 page. Alternatively, store a gene-indexed DataFrame containing ``DS`` in
 ``adata.uns['GENE_STATS']``. DS cannot be reconstructed from single-cell data alone.
-Use ``processed=False`` for the built-in QC/preprocessing workflow on raw RNA;
-``processed=True`` skips QC but still aligns genes and fills missing GSS metadata.
-Both modes reuse an existing ``gss`` layer. The object's ``adata.X`` is then set to
-GSS, as in the original implementation; keep the input RNA object/file separately
-if it is needed for other analyses. SBP and permutation rows are aligned to the
-AHBA region labels, with missing or nonfinite retained regions rejected.
+When ``adata.layers['gss']`` is absent, GSS is computed automatically. Use
+``processed=False`` for QC/preprocessing of raw RNA, or ``processed=True`` to
+skip raw preprocessing. When the GSS layer is present, both modes skip raw QC
+and reuse it, while still aligning genes and filling missing gene metadata.
+
+The object's ``adata.X`` refers to the same matrix as ``adata.layers['gss']``
+for downstream scoring. The layer is retained: changing ``gene_size`` on the
+same object, constructing another object from ``zoom_obj.adata``, or saving
+that AnnData to h5ad and reloading it does not recalculate GSS. The constructor
+does not write this cache back to the original RNA file; explicitly save
+``zoom_obj.adata.write_h5ad('cached_gss.h5ad')`` to reuse it in another session.
+This saves single-cell data and metadata, not the object's fitted PLS results.
+X and the GSS layer share memory in the constructed object; h5ad stores both
+entries separately, so the saved file can be larger than an X-only file.
+Keep the input RNA object/file separately if it is needed for other analyses.
+
+Old versions deleted the GSS layer after assigning it to ``adata.X``. For an
+old object **only when you know that X already contains GSS**, restore its cache
+before reconstruction or saving:
+
+.. code-block:: python
+
+    zoom_obj.adata.layers['gss'] = zoom_obj.adata.X
+
+Do not apply this assignment to raw RNA. Without a named GSS layer, the
+constructor treats X as expression and calculates GSS.
+
+SBP and permutation rows are aligned to the AHBA region labels, with missing
+or nonfinite retained regions rejected.
 
 Arguments to :func:`zoom.core.ZOOM` and :func:`zoom.core.ZOOM_SC`
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

@@ -18,6 +18,10 @@ Corrections
 * ``ZOOM_SC`` accepts raw or previously computed GSS inputs, aligns genes and
   DS by name, and constructs missing ``gss_max`` metadata. Region labels are
   aligned before PLS. Missing DS is reported instead of silently fabricated.
+  GSS is retained in ``adata.layers['gss']`` with ``adata.X`` referencing the
+  same matrix. Reconstructing from the object's AnnData or a saved h5ad reuses
+  the cache, and cached inputs skip raw QC even with ``processed=False``.
+  Repeated scoring with different gene sizes does not calculate GSS again.
 * ``test_gene_size`` implements the tutorial's ranking and union of positive
   and negative gene sets using the existing fixed-component CV routine.
 * ``get_SBP_score`` accepts ``min_score`` and exposes ``norm_score`` and
@@ -99,5 +103,14 @@ The fsLR 32k neuromaps medial-wall mask also matches all 2,796 indices in the
 original left-hemisphere file. For exact reproduction of other existing spatial
 surrogates, reuse their original indices or already generated permutations.
 Existing GSS was reused; neither full GSS recomputation nor component
-reselection was performed. Local and server runs each passed all 31 tests,
-and Sphinx HTML builds with warnings treated as errors.
+reselection was performed. That validation passed the initial 31 tests.
+
+The GSS cache regression adds six tests; the current 37-test suite passes
+locally and on the server. An additional FG2 check used a 6,000-cell subset,
+7,773 genes, 1,000 saved permutations and 46 CPUs, retaining the 14-component
+gene contributions. Scores at gene sizes 35 and 40 are exactly equal before
+and after this cache fix. Scoring 35, then 40, then 35 again, reconstructing
+from the object's AnnData, and saving/reloading h5ad all preserve the GSS
+matrix and reproduce the corresponding scores and significance flags.
+No GSS, ranks or neighbors were recalculated. The repaired-path check took
+2 minutes 14 seconds. Sphinx HTML builds with warnings treated as errors.
