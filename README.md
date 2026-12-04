@@ -7,7 +7,7 @@ ZOOM is a Python-based integrative framework for linking macroscopic and mesosco
 
 ![avatar](docs/demonstration.png)
 
-Code used to generate results of this study can be found [here](paper). The pseudocode for ZOOM's main framework is available [here](paper/pseudocode.pdf).
+The study is published in [Nature Methods (2026)](https://doi.org/10.1038/s41592-026-03348-8). Reproduction notebooks for the 5 main, 6 Extended Data and 9 Supplementary figures, with data requirements and validation status, are available in [paper/README.md](paper/README.md). The pseudocode for ZOOM's main framework is available [here](paper/pseudocode.pdf).
 
 ## Tutorial
 To get started with ZOOM, we recommend creating a dedicated conda environment to manage dependencies:
@@ -83,4 +83,4 @@ CPU times: user 6min 48s, sys: 43min 58s, total: 50min 47s, Wall time: 2min 43s
 Detailed guidance of ZOOM can be found [here](https://zoom-tutorial.readthedocs.io/en/latest/).
 
 ## Citation
-Our article has not been published yet.
+Nie, S. et al. Decoding molecular and cellular underpinnings of macroscopic spatial brain phenotypes with ZOOM. *Nature Methods* (2026). https://doi.org/10.1038/s41592-026-03348-8

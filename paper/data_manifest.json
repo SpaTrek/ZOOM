@@ -1,0 +1,281 @@
+{
+  "article": "https://doi.org/10.1038/s41592-026-03348-8",
+  "archive": "https://doi.org/10.6084/m9.figshare.34697061",
+  "inputs": [
+    {
+      "path": "dataset_reannot/adult_ctx_gss.h5ad",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "single-cell analyses"
+    },
+    {
+      "path": "HCPMMP/expression_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/DS_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "single-cell scoring"
+    },
+    {
+      "path": "HCPMMP/centroids.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "simulations"
+    },
+    {
+      "path": "HCPMMP/lh.HCPMMP1.fsLR.32k.label.gii",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "surface plots"
+    },
+    {
+      "path": "source_data/sc_dataset/sc_dataset.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "all UMAPs"
+    },
+    {
+      "path": "source_data/SBPs/SBP_scores.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "multimodal UMAPs"
+    },
+    {
+      "path": "Revision/SBP_simulation/CellTypeMixed.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "simulation UMAPs"
+    },
+    {
+      "path": "Revision/SBP_simulation/L35_subcluster.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "subcluster UMAPs"
+    },
+    {
+      "path": "source_data/Fig2/L35.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "subcluster labels"
+    },
+    {
+      "path": "source_data/Pathways/UCell_scores.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "pathway UMAPs"
+    },
+    {
+      "path": "source_data/ExFig5/adata_expression.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "gene-expression UMAPs"
+    },
+    {
+      "path": "source_data/Suppl/receptor_expression.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "receptor expression"
+    },
+    {
+      "path": "source_data/Suppl/receptor_ZOOM.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "receptor scores"
+    },
+    {
+      "path": "source_data/hdWGCNA/MEs.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "module eigengenes"
+    },
+    {
+      "path": "source_data/hdWGCNA/modules.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "module UMAPs"
+    },
+    {
+      "path": "dataset_reannot/adult_ctx_reannot_metacell.rds",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "R comparators and network export"
+    },
+    {
+      "path": "dataset_reannot/hdWGCNA_results/L56 IT Car3_hdWGCNA.rds",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "network export"
+    },
+    {
+      "path": "dataset_reannot/TOM/L56 IT Car3_TOM.rda",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "network export"
+    },
+    {
+      "path": "DEG/L56 IT Car3_rank.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Car3 GSEA"
+    },
+    {
+      "path": "DEG/PVALB_rank.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "PVALB GSEA"
+    },
+    {
+      "path": "DEG/GMT/GO_Biological_Process_2025.gmt",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Car3 GSEA"
+    },
+    {
+      "path": "DEG/GMT/GO_Molecular_Function_2025.gmt",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "PVALB GSEA"
+    },
+    {
+      "path": "HCPMMP/MU/MU_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/MU/MU_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/KAPPA/KAPPA_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/KAPPA/KAPPA_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/HTR1A/HTR1A_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/HTR1A/HTR1A_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/HTR4/HTR4_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/HTR4/HTR4_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/GABRA5/GABRA5_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/GABRA5/GABRA5_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/CNR1/CNR1_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/CNR1/CNR1_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/FG1/FG1_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/FG1/FG1_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/FG2/FG2_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/FG2/FG2_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/megtheta/megtheta_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/megtheta/megtheta_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/oxygen/oxygen_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/oxygen/oxygen_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/Myelin/Myelin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/Myelin/Myelin_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/deltaMT/deltaMT_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "HCPMMP/deltaMT/deltaMT_spin_HCPMMP.csv",
+      "source": "https://doi.org/10.6084/m9.figshare.34697061",
+      "stage": "Stage I"
+    },
+    {
+      "path": "surfaces/fsLR.32k.L.inflated.surf.gii",
+      "source": "Generated by reproduction.prepare.surfaces from neuromaps.",
+      "stage": "surface plots"
+    },
+    {
+      "path": "derived_network/Car3_edges.csv",
+      "source": "Generated by R/export_network.R.",
+      "stage": "Supplementary Figs. 6\u20137"
+    },
+    {
+      "path": "derived_network/M6_network.pdf",
+      "source": "Generated by R/export_network.R.",
+      "stage": "Supplementary Fig. 7a"
+    },
+    {
+      "path": "derived_validation/supp8_a.csv",
+      "source": "Generated by analyses/08_robustness.ipynb.",
+      "stage": "Supplementary Fig. 8"
+    },
+    {
+      "path": "derived_validation/supp8_b.csv",
+      "source": "Generated by analyses/08_robustness.ipynb.",
+      "stage": "Supplementary Fig. 8"
+    },
+    {
+      "path": "derived_validation/supp8_c.csv",
+      "source": "Generated by analyses/08_robustness.ipynb.",
+      "stage": "Supplementary Fig. 8"
+    },
+    {
+      "path": "figure_assets/assets.json",
+      "source": "Author-supplied original illustration and experimental-image assets; see assets.example.json.",
+      "stage": "artwork and microscopy"
+    },
+    {
+      "path": "figure_assets/mouse_nr4a2.csv",
+      "source": "Author-selected ABC atlas cells with original UMAP and Nr4a2 expression.",
+      "stage": "Extended Data Fig. 6a"
+    }
+  ]
+}

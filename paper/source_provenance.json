@@ -1,0 +1,85 @@
+[
+  {
+    "destination": "reproduction/simulation_algorithms.py",
+    "source": "Revision/SBP_simulation.ipynb",
+    "source_sha256": "9f3d1289b8fab0894a9eb868b6ed213700efd198d3f360fb9ef4a57a4bb61943",
+    "cells": [
+      2,
+      13
+    ],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "reproduction/benchmark_metrics.py",
+    "source": "Revision/simulation_ZOOM.ipynb",
+    "source_sha256": "11c6a0f98d7579ee5fc805bf8bc8965ef8ce5ca8e9936769472923e8bdd18cc5",
+    "cells": [
+      42,
+      51
+    ],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "reproduction/scdrs_parallel.py",
+    "source": "Revision/Receptor.ipynb",
+    "source_sha256": "727c3b440b1d00011c0c8a6d825e3d72a814781050b483b882ba8be24037a664",
+    "cells": [
+      7
+    ],
+    "changes": [
+      "Retain the original direct sparse-column raw-score helper.",
+      "Use the identical scDRS 1.0.2 control-set, normalization and empirical-probability helpers.",
+      "Make worker count explicit and share the expression matrix with threads."
+    ],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "reproduction/spatial_nulls.py",
+    "source": "Revision/Validation.ipynb",
+    "source_sha256": "783359664fc8a5fa9bd62b1d6d5d2e874041b7c0b7d6943219f4461832bdc939",
+    "cells": [
+      19
+    ],
+    "changes": [
+      "Use the portable atlas and medial-wall loaders from zoom.prepare."
+    ],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "reproduction/random_gene.py",
+    "source": "Revision/Null_simulation_P.ipynb",
+    "source_sha256": "42d23d5f238a7020cbe6cc6b954ba33cc79d221cf94934595ee964c868a9763b",
+    "cells": [
+      1
+    ],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "R/comparator_helpers.R",
+    "source": "Revision/Receptor.R",
+    "source_sha256": "ddc93add9f5bd27fb48b660622f86bcbc9ba6ae8ed408b850274aae9cb92af05",
+    "cells": [],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "R/fit_network.R",
+    "source": "code_hdWGCNA/run_hdWGCNA.R",
+    "source_sha256": "14a3122c3579bbdd2f1bf08d4e1aec860635d31784bc43764b6b6625878f85f4",
+    "cells": [],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "R/module_preservation.R",
+    "source": "code_hdWGCNA/ModulePreservation.R",
+    "source_sha256": "a311e7deb292eaa86d2fb59aa0990ca5f8183b32eb515a705cbd2d33409e6c65",
+    "cells": [],
+    "cell_indexing": "zero-based"
+  },
+  {
+    "destination": "R/pathway_scores.R",
+    "source": "DEG/GMT/UCell_sc.R",
+    "source_sha256": "31b7a1bc3c31762d78506b8f6f06973eae768e028f96aec8f346413651c896dd",
+    "cells": [],
+    "cell_indexing": "zero-based"
+  }
+]
