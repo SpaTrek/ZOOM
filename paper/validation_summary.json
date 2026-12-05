@@ -806,5 +806,25 @@
     "total": 6,
     "passed": 6
   },
-  "sphinx_build": "passed with warnings treated as errors"
+  "sphinx_build": "passed with warnings treated as errors",
+  "command_line": {
+    "status": "passed",
+    "components": 14,
+    "regions": 137,
+    "genes": 7773,
+    "cells": 512,
+    "permutations": 8,
+    "gene_sizes": [
+      30,
+      35
+    ],
+    "workers": 46,
+    "gss_reused_both_runs": true,
+    "gene_reports_identical": true,
+    "input_h5ad_unchanged": true,
+    "seconds": 36.03,
+    "integration_tests": 5,
+    "package_suite_total": 53,
+    "scope": "Bounded execution and GSS-cache checks; not full inference."
+  }
 }

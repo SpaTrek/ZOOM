@@ -46,6 +46,13 @@ These comparisons used archived analysis inputs and the publisher's final Source
 - Six paper regression tests cover identifier alignment, output isolation, actual RNA/GSS layers, undefined-versus-zero F1, serial/parallel scDRS parity with and without covariates, and all 31 clean paper notebooks.
 - The Sphinx documentation builds with warnings treated as errors. Source Data plots, retained assets and generated network figures were visually inspected.
 
+## Package installation and CLI
+
+- The package and all optional spatial dependencies install in an isolated Python 3.11 environment; `pip check` reports no dependency conflicts. The modular-input notebook also runs outside the source checkout using the installed package.
+- Five additional CLI tests exercise both installed entry points (`zoom` and `python -m zoom`), VIP/RC/PLS1 agreement with the Python API, cross-validation, cell scores, GSS persistence across gene-size changes, numeric CSV identifiers, missing unused rows, and protection of existing results. These extend the 48-test package suite to 53 tests.
+- On the allocated server, the installed CLI completed real FG2 checks with 137 regions, 7,773 genes, 512 reference cells, eight spatial-null maps and the fixed 14-component model. Both 30- and 35-gene runs reused GSS, retained identical gene-contribution tables and preserved the input h5ad. The first run also completed one five-fold prediction repeat. Both runs used the 46-CPU allocation and together took 36 seconds, excluding input preparation.
+- These small CLI runs verify execution and cache reuse; they do not replace full-cell scoring or the planned permutation count for inference. The CLI retains the existing PLS permutation-scoring definition.
+
 ## Remaining limitations
 
 1. Completeness of the public Figshare archive has not been established against the file contract. Original illustrations also need distribution with the data or extraction using the supplied script.
