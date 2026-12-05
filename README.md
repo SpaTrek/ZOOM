@@ -82,6 +82,27 @@ CPU times: user 6min 48s, sys: 43min 58s, total: 50min 47s, Wall time: 2min 43s
 ![avatar](docs/demo_results.png)
 Detailed guidance of ZOOM can be found [here](https://zoom-tutorial.readthedocs.io/en/latest/).
 
+## ZOOM Agent Skill
+
+Use the [ZOOM Agent Skill](skills/zoom-analysis/SKILL.md) to guide an AI agent
+through input inspection, public reference-data acquisition, spatial preparation,
+PLS, single-cell scoring and applicable downstream analyses. Keep the complete
+`skills/zoom-analysis/` directory when installing it in a compatible agent; other
+agents can read its `SKILL.md` and linked references directly. Python execution,
+filesystem access and network access for uncached public data are required.
+
+For example, give the agent your phenotype path, space/parcellation, hemisphere,
+statistic direction, output directory and resource limits, then ask it to follow
+the skill. See [Run ZOOM with an AI agent](https://zoom-tutorial.readthedocs.io/en/latest/agent.html)
+for ready-to-copy prompts and supported input routes. NIfTI/CIFTI require an
+explicit preparation step; the CLI consumes prepared CSV inputs. A reference
+download or spatial mismatch is reported before dependent analysis proceeds.
+
+The [repository guide](AGENTS.md) records analysis conventions and development
+checks. The skill includes a standard-library Figshare helper for versioned
+file listings, bounded downloads, checksum verification and cache reuse. It
+does not upload the user's imaging data or alter the ZOOM statistical methods.
+
 ## Modular inputs
 
 Use `zoom.generate_nulls` for spin, BrainSMASH, Eigenstrapping, Moran spectral
