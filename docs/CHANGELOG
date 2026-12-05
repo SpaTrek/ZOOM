@@ -4,6 +4,9 @@ Fix group_bh boundaries, align tutorial-facing Python APIs, make file and R-scri
 paths configurable, declare package dependencies, and add regression tests.
 Preserve the GSS cache across object reconstruction and h5ad saving/loading,
 and skip raw QC when GSS has already been computed.
+Add configurable spatial null models and AHBA preparation, published-figure
+workflows, and a ``zoom run`` command for PLS and single-cell scoring.
+Document CLI inputs, GSS reuse and the published article citation in the README.
 See :doc:`compatibility` for validation scope and inputs still required.
 
 0.0.1 (December 20, 2025)

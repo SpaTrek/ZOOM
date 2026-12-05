@@ -1,0 +1,830 @@
+{
+  "audit_date": "2026-12-05",
+  "cpus": 46,
+  "per_run_wall_time_limit_seconds": 3300,
+  "excluded_figures": [
+    "fig5",
+    "ed6"
+  ],
+  "nonexperimental_rendering": {
+    "entry_points": 75,
+    "passed": 75,
+    "retained_assets": [
+      "fig1",
+      "ed1_a",
+      "ed2_a"
+    ],
+    "scope": "Archived inputs, Source Data and generated plotting inputs; not full upstream refitting.",
+    "records": [
+      {
+        "figure": "fig1",
+        "panel": "artwork",
+        "status": "passed",
+        "seconds": 0.057
+      },
+      {
+        "figure": "fig2",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 10.696
+      },
+      {
+        "figure": "fig2",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.896
+      },
+      {
+        "figure": "fig2",
+        "panel": "c_surface",
+        "status": "passed",
+        "seconds": 80.595
+      },
+      {
+        "figure": "fig2",
+        "panel": "c_umap",
+        "status": "passed",
+        "seconds": 17.012
+      },
+      {
+        "figure": "fig2",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 0.478
+      },
+      {
+        "figure": "fig2",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 0.41
+      },
+      {
+        "figure": "fig2",
+        "panel": "f",
+        "status": "passed",
+        "seconds": 9.389
+      },
+      {
+        "figure": "fig2",
+        "panel": "g",
+        "status": "passed",
+        "seconds": 0.547
+      },
+      {
+        "figure": "fig3",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 1.761
+      },
+      {
+        "figure": "fig3",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.703
+      },
+      {
+        "figure": "fig3",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 0.701
+      },
+      {
+        "figure": "fig3",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 33.733
+      },
+      {
+        "figure": "fig3",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 64.686
+      },
+      {
+        "figure": "fig3",
+        "panel": "f",
+        "status": "passed",
+        "seconds": 6.145
+      },
+      {
+        "figure": "fig4",
+        "panel": "a_prediction",
+        "status": "passed",
+        "seconds": 0.588
+      },
+      {
+        "figure": "fig4",
+        "panel": "a_umap",
+        "status": "passed",
+        "seconds": 13.379
+      },
+      {
+        "figure": "fig4",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.796
+      },
+      {
+        "figure": "fig4",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 1.15
+      },
+      {
+        "figure": "fig4",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 2.564
+      },
+      {
+        "figure": "ed1",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.022
+      },
+      {
+        "figure": "ed1",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.695
+      },
+      {
+        "figure": "ed1",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 0.774
+      },
+      {
+        "figure": "ed1",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 0.685
+      },
+      {
+        "figure": "ed1",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 0.779
+      },
+      {
+        "figure": "ed1",
+        "panel": "f",
+        "status": "passed",
+        "seconds": 0.685
+      },
+      {
+        "figure": "ed1",
+        "panel": "g",
+        "status": "passed",
+        "seconds": 0.771
+      },
+      {
+        "figure": "ed1",
+        "panel": "h",
+        "status": "passed",
+        "seconds": 0.776
+      },
+      {
+        "figure": "ed1",
+        "panel": "i",
+        "status": "passed",
+        "seconds": 0.684
+      },
+      {
+        "figure": "ed1",
+        "panel": "j",
+        "status": "passed",
+        "seconds": 0.779
+      },
+      {
+        "figure": "ed2",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.094
+      },
+      {
+        "figure": "ed2",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.527
+      },
+      {
+        "figure": "ed2",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 132.376
+      },
+      {
+        "figure": "ed3",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 8.916
+      },
+      {
+        "figure": "ed3",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.924
+      },
+      {
+        "figure": "ed3",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 190.285
+      },
+      {
+        "figure": "ed3",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 0.493
+      },
+      {
+        "figure": "ed3",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 0.532
+      },
+      {
+        "figure": "ed3",
+        "panel": "f",
+        "status": "passed",
+        "seconds": 3.785
+      },
+      {
+        "figure": "ed4",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 39.422
+      },
+      {
+        "figure": "ed4",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 39.678
+      },
+      {
+        "figure": "ed4",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 33.504
+      },
+      {
+        "figure": "ed4",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 33.289
+      },
+      {
+        "figure": "ed4",
+        "panel": "f",
+        "status": "passed",
+        "seconds": 33.874
+      },
+      {
+        "figure": "ed4",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 32.702
+      },
+      {
+        "figure": "ed5",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.852
+      },
+      {
+        "figure": "ed5",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.909
+      },
+      {
+        "figure": "ed5",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 37.938
+      },
+      {
+        "figure": "ed5",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 37.417
+      },
+      {
+        "figure": "supp1",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.452
+      },
+      {
+        "figure": "supp1",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.433
+      },
+      {
+        "figure": "supp2",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.725
+      },
+      {
+        "figure": "supp2",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 1.0
+      },
+      {
+        "figure": "supp2",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 0.642
+      },
+      {
+        "figure": "supp3",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.937
+      },
+      {
+        "figure": "supp4",
+        "panel": "a_f",
+        "status": "passed",
+        "seconds": 291.127
+      },
+      {
+        "figure": "supp5",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 0.55
+      },
+      {
+        "figure": "supp5",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.511
+      },
+      {
+        "figure": "supp5",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 0.503
+      },
+      {
+        "figure": "supp5",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 0.488
+      },
+      {
+        "figure": "supp5",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 0.503
+      },
+      {
+        "figure": "supp5",
+        "panel": "f",
+        "status": "passed",
+        "seconds": 0.351
+      },
+      {
+        "figure": "supp6",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 2.987
+      },
+      {
+        "figure": "supp6",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 1.291
+      },
+      {
+        "figure": "supp6",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 0.602
+      },
+      {
+        "figure": "supp7",
+        "panel": "a_network",
+        "status": "passed",
+        "seconds": 3.611
+      },
+      {
+        "figure": "supp7",
+        "panel": "a_m6",
+        "status": "passed",
+        "seconds": 0.001
+      },
+      {
+        "figure": "supp7",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.429
+      },
+      {
+        "figure": "supp7",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 0.421
+      },
+      {
+        "figure": "supp7",
+        "panel": "d",
+        "status": "passed",
+        "seconds": 27.336
+      },
+      {
+        "figure": "supp7",
+        "panel": "e",
+        "status": "passed",
+        "seconds": 2.151
+      },
+      {
+        "figure": "supp8",
+        "panel": "a",
+        "status": "passed",
+        "seconds": 1.215
+      },
+      {
+        "figure": "supp8",
+        "panel": "b",
+        "status": "passed",
+        "seconds": 0.857
+      },
+      {
+        "figure": "supp8",
+        "panel": "c",
+        "status": "passed",
+        "seconds": 2.201
+      },
+      {
+        "figure": "supp9",
+        "panel": "a_l",
+        "status": "passed",
+        "seconds": 2.808
+      }
+    ]
+  },
+  "package_regression_tests": {
+    "total": 48,
+    "passed": 48,
+    "environment": "Python 3.9 with all optional spatial dependencies"
+  },
+  "spatial_adapters": {
+    "default_spin_parity": {
+      "status": "passed",
+      "seconds": 3.869,
+      "settings": {
+        "method": "spin",
+        "seed": 123,
+        "n_perm": 4,
+        "n_jobs": 46
+      },
+      "fixed_pls_components": 14,
+      "regions": 137
+    },
+    "brainsmash_parcels": {
+      "status": "passed",
+      "seconds": 3.766,
+      "settings": {
+        "method": "brainsmash.Base",
+        "seed": 123,
+        "n_perm": 4,
+        "n_jobs": 46
+      },
+      "fixed_pls_components": 14,
+      "regions": 137
+    },
+    "moran_parcels": {
+      "status": "passed",
+      "seconds": 2.745,
+      "settings": {
+        "method": "msr",
+        "seed": 123,
+        "n_perm": 4,
+        "n_jobs": 46
+      },
+      "fixed_pls_components": 14,
+      "regions": 137
+    },
+    "brainsmash_surface": {
+      "status": "passed",
+      "seconds": 13.317,
+      "settings": {
+        "method": "brainsmash.Sampled",
+        "seed": 123,
+        "n_perm": 4,
+        "n_jobs": 46
+      },
+      "fixed_pls_components": 14,
+      "regions": 137
+    },
+    "eigenstrapping_surface": {
+      "status": "passed",
+      "seconds": 6.311,
+      "settings": {
+        "method": "eigenstrapping",
+        "seed": 123,
+        "n_perm": 4,
+        "n_jobs": 46
+      },
+      "fixed_pls_components": 14,
+      "regions": 137
+    },
+    "fsLR_4k_spin": {
+      "status": "passed",
+      "seconds": 2.795,
+      "settings": {
+        "method": "spin",
+        "seed": 123,
+        "n_perm": 4,
+        "n_jobs": 46
+      },
+      "fixed_pls_components": 14,
+      "regions": 137
+    }
+  },
+  "spatial_inference_scope": "Four permutations per real FG2 check; validates execution and interfaces, not calibrated inferential P values.",
+  "default_spin_values_identical": true,
+  "ahba": {
+    "published_defaults": {
+      "status": "passed",
+      "shape": [
+        137,
+        7973
+      ],
+      "settings": {
+        "donors": [
+          "9861",
+          "10021",
+          "12876",
+          "14380",
+          "15496",
+          "15697"
+        ],
+        "donors_threshold": 3,
+        "lr_mirror": "rightleft",
+        "hemisphere": "L",
+        "structures": [
+          "cortex"
+        ],
+        "gene_stability_threshold": 0.5,
+        "stability_percentile": true,
+        "stability_rank": true,
+        "n_proc": 6,
+        "abagen_kwargs": {
+          "verbose": 1
+        }
+      },
+      "seconds": 75.929,
+      "archive_comparison": {
+        "same_regions": true,
+        "archive_genes": 7773,
+        "shared_genes": 7773,
+        "additional_genes_before_single_cell_intersection": 200,
+        "max_expression_difference": 0.0,
+        "shared_ds_genes": 15946,
+        "max_ds_difference": 0.0
+      },
+      "same_all_gene_and_region_labels": false
+    },
+    "without_mirroring": {
+      "status": "passed",
+      "shape": [
+        129,
+        8005
+      ],
+      "settings": {
+        "donors": [
+          "9861",
+          "10021",
+          "12876",
+          "14380",
+          "15496",
+          "15697"
+        ],
+        "donors_threshold": 3,
+        "lr_mirror": null,
+        "hemisphere": "L",
+        "structures": [
+          "cortex"
+        ],
+        "gene_stability_threshold": 0.5,
+        "stability_percentile": true,
+        "stability_rank": true,
+        "n_proc": 6,
+        "abagen_kwargs": {
+          "verbose": 1
+        }
+      },
+      "seconds": 70.81
+    },
+    "exclude_9861": {
+      "status": "passed",
+      "shape": [
+        150,
+        8047
+      ],
+      "settings": {
+        "donors": [
+          "10021",
+          "12876",
+          "14380",
+          "15496",
+          "15697"
+        ],
+        "donors_threshold": 2,
+        "lr_mirror": "rightleft",
+        "hemisphere": "L",
+        "structures": [
+          "cortex"
+        ],
+        "gene_stability_threshold": 0.5,
+        "stability_percentile": true,
+        "stability_rank": true,
+        "n_proc": 6,
+        "abagen_kwargs": {
+          "verbose": 1
+        }
+      },
+      "seconds": 58.895
+    }
+  },
+  "paper_null_fit_checks": {
+    "Spin": {
+      "status": "passed",
+      "genes": 7773,
+      "permutations": 4,
+      "seconds": 14.873
+    },
+    "BrainSMASH": {
+      "status": "passed",
+      "genes": 7773,
+      "permutations": 4,
+      "seconds": 16.665
+    },
+    "Eigenstrapping": {
+      "status": "passed",
+      "genes": 7773,
+      "permutations": 4,
+      "seconds": 13.582
+    }
+  },
+  "ucell_receptor_check": {
+    "cells": 512,
+    "receptors": 6,
+    "genes_per_set": 30,
+    "max_absolute_difference": 4.996004e-16
+  },
+  "vam_receptor_checks": [
+    {
+      "phenotype": "MU",
+      "cells": 520013,
+      "max_difference": 4.72937244921923e-11,
+      "passed": true
+    },
+    {
+      "phenotype": "KAPPA",
+      "cells": 520013,
+      "max_difference": 5.00222085975111e-12,
+      "passed": true
+    },
+    {
+      "phenotype": "HTR1A",
+      "cells": 520013,
+      "max_difference": 5.00222085975111e-12,
+      "passed": true
+    },
+    {
+      "phenotype": "HTR4",
+      "cells": 520013,
+      "max_difference": 5.00222085975111e-12,
+      "passed": true
+    },
+    {
+      "phenotype": "GABRA5",
+      "cells": 520013,
+      "max_difference": 5.00222085975111e-12,
+      "passed": true
+    },
+    {
+      "phenotype": "CNR1",
+      "cells": 520013,
+      "max_difference": 5.00222085975111e-12,
+      "passed": true
+    }
+  ],
+  "vam_scope": "All 520013 cells, six 30-gene sets; squared distances only. Gamma-CDF fitting is irrelevant to these distances and was skipped.",
+  "pathway_gene_order_diagnostic": [
+    {
+      "term": "Cellular Respiration (GO:0045333)",
+      "cells": 512,
+      "legacy_label_max_difference": 4.9494949000417066e-08,
+      "legacy_label_r": 0.9999999999999645,
+      "correct_label_max_difference": 0.276343437171717,
+      "correct_label_r": 0.42398150774762544
+    },
+    {
+      "term": "Oxidative Phosphorylation (GO:0006119)",
+      "cells": 512,
+      "legacy_label_max_difference": 3.333333303823238e-08,
+      "legacy_label_r": 0.9999999999999784,
+      "correct_label_max_difference": 0.31366666666666604,
+      "correct_label_r": 0.2434064429992059
+    },
+    {
+      "term": "Tricarboxylic Acid Cycle (GO:0006099)",
+      "cells": 512,
+      "legacy_label_max_difference": 4.8717949008292294e-08,
+      "legacy_label_r": 0.9999999999999837,
+      "correct_label_max_difference": 0.3517948897435898,
+      "correct_label_r": 0.36598945479939654
+    },
+    {
+      "term": "Mitochondrial ATP Synthesis Coupled Electron Transport (GO:0042775)",
+      "cells": 512,
+      "legacy_label_max_difference": 4.8484848996777075e-08,
+      "legacy_label_r": 0.9999999999999806,
+      "correct_label_max_difference": 0.394303033030303,
+      "correct_label_r": 0.3966491366577426
+    },
+    {
+      "term": "Energy Derivation by Oxidation of Organic Compounds (GO:0015980)",
+      "cells": 512,
+      "legacy_label_max_difference": 4.901960801162453e-08,
+      "legacy_label_r": 0.9999999999999581,
+      "correct_label_max_difference": 0.302431375490196,
+      "correct_label_r": 0.3789084248915486
+    },
+    {
+      "term": "Fatty Acid Beta-Oxidation (GO:0006635)",
+      "cells": 512,
+      "legacy_label_max_difference": 4.927536201293492e-08,
+      "legacy_label_r": 0.9999999999999691,
+      "correct_label_max_difference": 0.2625507246376808,
+      "correct_label_r": -0.04036515609412079
+    },
+    {
+      "term": "Central Nervous System Myelination (GO:0022010)",
+      "cells": 512,
+      "legacy_label_max_difference": 3.333333303823238e-08,
+      "legacy_label_r": 0.9999999999999836,
+      "correct_label_max_difference": 0.38891666666666697,
+      "correct_label_r": 0.19381900276635297
+    }
+  ],
+  "pathway_status": "Historical positional gene relabeling matches the archive; correctly aligned scores differ. See PROVENANCE.md.",
+  "r_environment": {
+    "R": "4.2.1",
+    "Seurat": "5.1.0",
+    "hdWGCNA": "0.4.5",
+    "WGCNA": "1.73",
+    "UCell": "2.2.0",
+    "VAM": "1.1.0",
+    "Matrix": "1.6-5"
+  },
+  "not_repeated": [
+    "De novo atlas integration",
+    "Full spatial-null calibration",
+    "All parameter sweeps",
+    "Consensus-network fitting and preservation",
+    "Fresh full paper-environment installation"
+  ],
+  "final_default_spin_check": {
+    "status": "passed",
+    "identical_labels_values_and_value_dtype": true,
+    "parcel_index_dtype": "int64",
+    "legacy_parcel_index_dtype": "int16",
+    "identical_prediction_correlation": true,
+    "components": 14,
+    "permutations": 4
+  },
+  "paper_regression_tests": {
+    "total": 6,
+    "passed": 6
+  },
+  "sphinx_build": "passed with warnings treated as errors",
+  "command_line": {
+    "status": "passed",
+    "components": 14,
+    "regions": 137,
+    "genes": 7773,
+    "cells": 512,
+    "permutations": 8,
+    "gene_sizes": [
+      30,
+      35
+    ],
+    "workers": 46,
+    "gss_reused_both_runs": true,
+    "gene_reports_identical": true,
+    "input_h5ad_unchanged": true,
+    "seconds": 36.03,
+    "integration_tests": 5,
+    "package_suite_total": 53,
+    "scope": "Bounded execution and GSS-cache checks; not full inference."
+  }
+}

@@ -1,0 +1,30 @@
+# Versions used for the bounded reproduction checks.
+numpy==1.26.4
+scipy==1.13.1
+pandas==2.2.0
+scanpy==1.10.3
+anndata==0.10.9
+scikit-learn==1.6.1
+matplotlib==3.8.4
+seaborn==0.13.2
+nibabel==5.3.2
+nilearn==0.10.2
+gseapy==1.1.8
+scdrs==1.0.2
+openpyxl==3.1.5
+numba==0.60.0
+statsmodels==0.14.6
+h5py==3.13.0
+neuromaps==0.0.5
+brainsmash==0.11.0
+brainspace==0.1.20
+abagen @ git+https://github.com/rmarkello/abagen.git@dc4a007e4e902e51f97251390c8d1bbf7e58c6d3
+joblib>=1.3,<2
+Pillow>=9
+tqdm>=4.60
+setuptools<81
+zarr<3
+ipykernel>=6,<7
+nbclient>=0.8,<0.11
+nbformat>=5.9,<6
+pypdf>=5,<7

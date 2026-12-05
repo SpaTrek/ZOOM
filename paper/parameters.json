@@ -1,0 +1,26 @@
+{
+  "seed": 123,
+  "cv_folds": 10,
+  "prediction_repeats": 101,
+  "component_selection_repeats": 30,
+  "permutations": 1000,
+  "gene_sizes": [30, 50, 75, 100, 150, 200, 250, 300, 400, 500],
+  "table3": {
+    "MU": {"label": "OPRM1", "components": 11, "genes": 30},
+    "KAPPA": {"label": "OPRK1", "components": 10, "genes": 300},
+    "HTR1A": {"label": "HTR1A", "components": 15, "genes": 30},
+    "HTR4": {"label": "HTR4", "components": 9, "genes": 150},
+    "GABRA5": {"label": "GABRA5", "components": 11, "genes": 50},
+    "CNR1": {"label": "CNR1", "components": 7, "genes": 250},
+    "FG1": {"label": "UTG", "components": 13, "genes": 150},
+    "FG2": {"label": "SVG", "components": 14, "genes": 250},
+    "megtheta": {"label": "MEGtheta", "components": 12, "genes": 150},
+    "oxygen": {"label": "CMRO2", "components": 15, "genes": 150},
+    "Myelin": {"label": "T1/T2", "components": 11, "genes": 50},
+    "deltaMT": {"label": "deltaMT", "components": 9, "genes": 100}
+  },
+  "archived_receptor_components": {"MU": 11, "KAPPA": 10, "HTR1A": 15, "HTR4": 9, "GABRA5": 7, "CNR1": 11},
+  "verified_archived_svg_negative": {"components": 14, "genes": 30},
+  "validation_baseline_genes": 300,
+  "validation_vip_components": 10
+}
