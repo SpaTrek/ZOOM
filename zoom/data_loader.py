@@ -33,13 +33,13 @@ def load_sc(
     adata : ad.AnnData
         AnnData object containing scRNA-seq data.
     """
-    if isinstance(adata, str):
+    if isinstance(adata, (str, os.PathLike)):
         adata = sc.read_h5ad(adata)
     elif isinstance(adata, ad.AnnData):
         pass
     else:
         raise TypeError(
-                f"AnnData must be a filepath (str) or ad.AnnData. Got {type(df)}."
+                f"AnnData must be a filepath (str) or ad.AnnData. Got {type(adata)}."
             )
     
     # Check input:
@@ -73,6 +73,7 @@ def get_vertex_num(atlas, density, hemi):
         return atlas_vertex_dict[f'{atlas}_{density}']
     elif hemi == 'both':
         return atlas_vertex_dict[f'{atlas}_{density}']*2
+    raise ValueError("hemi must be 'L', 'lh', 'left' or 'both'.")
 
 def load_gii(
     gii: Union[os.PathLike, tuple, nib.gifti.gifti.GiftiImage],
@@ -86,12 +87,19 @@ def load_gii(
     ----------
     gii : path_like str, tuple or nib.gifti.gifti.GiftiImage
         Recognized GIFTI image
+
         - If hemi in ['L','lh','left']:
+
             - path_like str: Filepaths to .gii
+
             - nib.gifti.gifti.GiftiImage
+
         - Otherwise, use both hemisphere:
+
             - tuple: must be organized as L/R pair
+
                 - (str, str): Filepaths to .gii
+
                 - (GiftiImage, GiftiImage)
     atlas : {'fsaverage', 'fSLR'} optional,
         Name of surface atlas on which `gii` is defined.
@@ -112,7 +120,7 @@ def load_gii(
     
     # Load GIFTI image for left hemisphere analysis
     if hemi in ['L','lh','left']:
-        if isinstance(gii, str):
+        if isinstance(gii, (str, os.PathLike)):
             gii_img = nib.load(gii)
         elif isinstance(gii, nib.gifti.gifti.GiftiImage):
             gii_img = gii
@@ -129,16 +137,16 @@ def load_gii(
             if not gii or len(gii) != 2: # Assume tuples are for L/R pair
                 raise ValueError("Tuple must contain exactly two elements (for L and R).")            
             # Determine type of elements in tuple
-            str_tuple = all(isinstance(p, str) and p.endswith('.gii') for p in gii)
+            str_tuple = all(isinstance(p, (str, os.PathLike)) and os.fspath(p).endswith('.gii') for p in gii)
             gii_tuple = all(isinstance(p, nib.gifti.gifti.GiftiImage) for p in gii)
             if str_tuple:
                 lh_gii_img = nib.load(gii[0])
                 rh_gii_img = nib.load(gii[1])
                 gii_data_lr.append(lh_gii_img.darrays[0].data)
-                gii_data_lr.append(rh_gii_img.darrays[1].data)
+                gii_data_lr.append(rh_gii_img.darrays[0].data)
             elif gii_tuple:
                 gii_data_lr.append(gii[0].darrays[0].data)
-                gii_data_lr.append(gii[1].darrays[1].data)
+                gii_data_lr.append(gii[1].darrays[0].data)
             else:
                 raise TypeError(
                     f"For both hemisphere data, GIFTI image must be a tuple containg filepaths or GIFTI images. Got {type(gii[0])} and {type(gii[1])}."
@@ -165,12 +173,19 @@ def load_parc(
     ----------
     parcellation : path_like str, tuple, nib.gifti.gifti.GiftiImage
         Recognized parcellation image
+
         - If hemi in ['L','lh','left']:
+
             - path_like str: Filepaths to .gii or .annot
+
             - nib.gifti.gifti.GiftiImage
+
         - Otherwise, use both hemisphere:
+
             - tuple: must be organized as L/R pair
+
                 - (str, str): Filepaths to .gii or .annot
+
                 - (nib.gifti.gifti.GiftiImage, nib.gifti.gifti.GiftiImage)
     atlas: {'fsaverage', 'fSLR', 'civet'} optional,
         Name of surface atlas on which `parcellation` is defined.
@@ -191,7 +206,8 @@ def load_parc(
     
     # Load parcellation image for left hemisphere analysis
     if hemi in ['L','lh','left']:
-        if isinstance(parcellation, str):
+        if isinstance(parcellation, (str, os.PathLike)):
+            parcellation = os.fspath(parcellation)
             if parcellation.endswith('.gii'):
                 parc_data = load_gii(parcellation,atlas,density,hemi)
             elif parcellation.endswith('.annot'):
@@ -213,8 +229,8 @@ def load_parc(
             if not parcellation or len(parcellation) != 2: # Assume tuples are for L/R pair
                 raise ValueError("Tuple must contain exactly two elements (for L and R).")            
             # Determine type of elements in tuple
-            str_gii_tuple = all(isinstance(p, str) and p.endswith('.gii') for p in parcellation)
-            str_annot_tuple = all(isinstance(p, str) and p.endswith('.annot') for p in parcellation)
+            str_gii_tuple = all(isinstance(p, (str, os.PathLike)) and os.fspath(p).endswith('.gii') for p in parcellation)
+            str_annot_tuple = all(isinstance(p, (str, os.PathLike)) and os.fspath(p).endswith('.annot') for p in parcellation)
             gii_tuple = all(isinstance(p, nib.gifti.gifti.GiftiImage) for p in parcellation)
             
             if str_gii_tuple or gii_tuple:
@@ -225,7 +241,7 @@ def load_parc(
                 parc_data = np.concatenate([lh_parc_data,rh_parc_data])
             else:
                 raise TypeError(
-                    f"For both hemisphere data, parcellation image must be a tuple containg filepaths ending with '.gii' or '.annot', or GIFTI images. Got {type(gii[0])} and {type(gii[1])}."
+                    f"For both hemisphere data, parcellation image must be a tuple containg filepaths ending with '.gii' or '.annot', or GIFTI images. Got {type(parcellation[0])} and {type(parcellation[1])}."
                 )
         else:
             raise TypeError(
@@ -245,7 +261,9 @@ def load_df(df: Union[os.PathLike, pd.DataFrame]) -> pd.DataFrame:
     ----------
     file : path_like str, pd.DataFrame
         Recognized data frame file
+
         - path_like str: Filepath to .csv, .tsv
+
         - pd.DataFrame
 
     Returns
@@ -254,7 +272,8 @@ def load_df(df: Union[os.PathLike, pd.DataFrame]) -> pd.DataFrame:
         Data frame for analysis.
     """
     
-    if isinstance(df, str):
+    if isinstance(df, (str, os.PathLike)):
+        df = os.fspath(df)
         if df.endswith('.csv'):
             df = pd.read_csv(df, index_col=0)
         elif df.endswith('.tsv'):    

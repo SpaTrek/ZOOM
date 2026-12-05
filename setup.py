@@ -1,4 +1,7 @@
 from setuptools import setup
+from pathlib import Path
+
+requirements = (Path(__file__).parent / 'requirements.txt').read_text().splitlines()
 
 setup(
     name="zoom",
@@ -8,7 +11,7 @@ setup(
     author_email='Vengurn@gmail.com',
     url='https://github.com/SpaTrek/ZOOM',
     packages=['zoom'],
-    install_requires=[],
+    install_requires=[line for line in requirements if line and not line.startswith('#')],
     python_requires='>=3.9',
     license='MIT',
 )

@@ -13,13 +13,15 @@ using the following code:
 
 .. code-block:: python
     
-    >>> from core import ZOOM_SC
+    >>> from zoom import ZOOM_SC
     >>> zoom_obj = ZOOM_SC(
             adata=adata,
+            DS=hcp_ds,
+            processed=True,  # GSS already computed on the preparation page
             expression=hcp_expr, 
             SBP=SBP, 
             SBP_perm=SBP_perm,
-            best_comp=None,
+            best_comp=14,  # fixed component count for the FG2 example
             cv=10
         )
 
@@ -29,12 +31,12 @@ additional ``adata`` is unnecessary:
 
 .. code-block:: python
     
-    >>> from core import ZOOM
+    >>> from zoom import ZOOM
     >>> zoom_obj = ZOOM(
             expression=hcp_expr, 
             SBP=SBP, 
             SBP_perm=SBP_perm,
-            best_comp=None,
+            best_comp=14,  # fixed component count for the FG2 example
             cv=10
         )
 
@@ -42,6 +44,41 @@ additional ``adata`` is unnecessary:
     For all analyses on this page, both the ``ZOOM`` object and the ``ZOOM_SC`` object are equally 
     applicable. However, if you intend to perform downstream single‑cell analyses, be sure to 
     construct a ``ZOOM_SC`` object and prepare the ``adata``.
+
+For this FG2 example, ``best_comp=14`` reuses the established component count.
+For a new phenotype, the default ``best_comp=None`` enables component selection.
+``DS=hcp_ds`` supplies the donor differential stability computed on the preparation
+page. Alternatively, store a gene-indexed DataFrame containing ``DS`` in
+``adata.uns['GENE_STATS']``. DS cannot be reconstructed from single-cell data alone.
+When ``adata.layers['gss']`` is absent, GSS is computed automatically. Use
+``processed=False`` for QC/preprocessing of raw RNA, or ``processed=True`` to
+skip raw preprocessing. When the GSS layer is present, both modes skip raw QC
+and reuse it, while still aligning genes and filling missing gene metadata.
+
+The object's ``adata.X`` refers to the same matrix as ``adata.layers['gss']``
+for downstream scoring. The layer is retained: changing ``gene_size`` on the
+same object, constructing another object from ``zoom_obj.adata``, or saving
+that AnnData to h5ad and reloading it does not recalculate GSS. The constructor
+does not write this cache back to the original RNA file; explicitly save
+``zoom_obj.adata.write_h5ad('cached_gss.h5ad')`` to reuse it in another session.
+This saves single-cell data and metadata, not the object's fitted PLS results.
+X and the GSS layer share memory in the constructed object; h5ad stores both
+entries separately, so the saved file can be larger than an X-only file.
+Keep the input RNA object/file separately if it is needed for other analyses.
+
+Old versions deleted the GSS layer after assigning it to ``adata.X``. For an
+old object **only when you know that X already contains GSS**, restore its cache
+before reconstruction or saving:
+
+.. code-block:: python
+
+    zoom_obj.adata.layers['gss'] = zoom_obj.adata.X
+
+Do not apply this assignment to raw RNA. Without a named GSS layer, the
+constructor treats X as expression and calculates GSS.
+
+SBP and permutation rows are aligned to the AHBA region labels, with missing
+or nonfinite retained regions rejected.
 
 Arguments to :func:`zoom.core.ZOOM` and :func:`zoom.core.ZOOM_SC`
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -168,6 +205,7 @@ Arguments to class method :func:`ZOOM_SC.get_gene_contrib`
 
   The statistical metric used to quantify gene contribution to PLS-R prediction. Must be one of {"PLS1", 
   "RC", "VIP"}.
+
   - PLS1: Normalized PLS1 weights estimated through bootstrap strategy, please also specify ``n_boot=1000`` 
     if you use PLS1.
   - RC: Regression coefficient.
@@ -204,6 +242,18 @@ Selecting the top 40 highlighted genes from both directions respectively already
 far exceeding that obtained using all genes. Further increasing the gene size does not significantly improve 
 predictive accuracy. Thus, 40 genes capture the vast majority of the information needed to describe one 
 direction of the given SBP, and adding more genes primarily introduces noise.
+
+The returned ``Q2`` uses the union of up to ``n`` positive and ``n`` negative
+genes and the object's fixed ``best_comp``, CV folds and seed. Use
+``repeats_pred=101`` (default) to control repetition and ``direction=True`` or
+``False`` to evaluate only one sign. This is a descriptive diagnostic after gene
+selection on the full dataset, not an unbiased nested validation of selection.
+The displayed historical Q2 table is a reference. With FG2, 14 fixed components
+and 101 repeats, this new entry point produced Q2=0.740013 for 30 genes per sign
+and Q2=0.753935 for 40, rather than the historical 0.769825 and 0.822449 shown
+above. The historical implementation/settings for that table were not recovered.
+These values are not a reproduction of that table. This diagnostic does not
+change ``best_comp`` or automatically select ``gene_size`` for cell scoring.
 
 Arguments to class method :func:`ZOOM_SC.test_gene_size`
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -257,10 +307,15 @@ Arguments to class method :func:`ZOOM_SC.GSEA`
   Gene sets for enrichment analysis, must be organized as {'Term1': [Gene1, Gene2,...],...}, or a dict of 
   the above gene sets, with keys indicating the name of dataset.
 
-.. class:: min_size int, default 50
+.. class:: min_size int, default 30
 
   Minimum size of target gene set to be included in GSEA analysis
 
 .. class:: max_size int, default 500
 
   Maximum size of target gene set to be included in GSEA analysis
+
+``GSEA`` returns its result and also saves it in ``zoom_obj.gsea_res``.
+``p_perm_fdr`` is Benjamini-Hochberg adjustment across the terms in each supplied
+library. If multiple libraries are passed as a dictionary, each is a separate
+correction family; raw permutation statistics are unchanged.

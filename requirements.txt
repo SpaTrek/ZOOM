@@ -11,3 +11,5 @@ abagen>=0.1.3
 neuromaps>=0.0.5
 gseapy>=0.10
 statsmodels>=0.13
+# abagen/neuromaps currently import pkg_resources, removed in setuptools 81.
+setuptools<81

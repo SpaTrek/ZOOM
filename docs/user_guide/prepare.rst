@@ -14,14 +14,21 @@ preprocessing the anatomically comprehensive AHBA dataset. The preprocessing pip
 optimized for cortical samples. For whole-brain or subcortical analyses, alternative toolkits such as 
 ``abagen`` are recommended to enable customized AHBA preprocessing. To improve the accuracy of spatial 
 registration in the AHBA dataset, we recommend using `donor-specific parcellation images <https://figshare.
-com/articles/dataset/AHBAdata/6852911>`_. ``zoom`` also provides an interface for rapid access to these 
-parcellation images. You can prepare parcellated AHBA data into HCP-MMP1.0 atlas with the following Python 
+com/articles/dataset/AHBAdata/6852911>`_. ``zoom`` also provides an interface for explicitly supplied local
+parcellation images. Automatic HCP-MMP download is not available. You can prepare parcellated AHBA data into HCP-MMP1.0 atlas with the following Python
 codes:
 
 .. code-block:: python
 
     >>> import zoom.prepare as pp
-    >>> atlas_hcp = pp.fetch_atlas(atlas="HCP-MMP")
+    >>> donor_images = {  # supply one matched native-space image per AHBA donor
+            donor: f"/path/to/HCP-MMP/{donor}.nii.gz"
+            for donor in ["9861", "10021", "12876", "14380", "15496", "15697"]
+        }
+    >>> atlas_hcp = pp.fetch_atlas(
+            atlas="HCP-MMP", image=donor_images,
+            info="/path/to/HCP-MMP/atlas_info.csv"
+        )
     >>> hcp_expr, hcp_ds = pp.abagen_ctx(
             atlas=atlas_hcp["image"],
             atlas_info=atlas_hcp["info"],
@@ -42,7 +49,7 @@ codes:
     [137 rows x  7973 columns]
 
 Execution of the :func:`zoom.prepare.abagen_ctx` function requires the additional installation of the ``abagen``
-package, which can be found `here <https://abagen.readthedocs.io/en/stable/index.html>`_. The path ``/path/to/ahba
+package, which can be found `abagen documentation <https://abagen.readthedocs.io/en/stable/index.html>`_. The path ``/path/to/ahba
 /microarray`` may either be pre-downloaded by the user from the `AHBA website <http://human.brain-map.org>`_ or 
 fetched directly via ``abagen``. Additionally, apart from donor-specific parcellation images, any ``atlas`` and 
 corresponding ``atlas_info`` compatible with ``abagen`` are likewise supported by above function. In addition to 
@@ -76,17 +83,25 @@ specified, the following code will automatically perform these steps:
     >>> import zoom.prepare as pp
     >>> SBP, SBP_perm = pp.process_SBP(
             SBP="/path/to/lh.FG2.fsLR.32k.func.gii",
-            parcellation="path/to/lh.HCPMMP1.fsLR.32k.label.gii",
+            parcellation="/path/to/lh.HCPMMP1.fsLR.32k.label.gii",
             atlas="fsLR", density="32k", hemi="L", 
             n_perm=1000, seed=123
         )
 
+By default, medial-wall vertices are obtained from the matching neuromaps
+no-medial-wall masks (zero identifies the wall). Use ``data_dir=`` to select the
+neuromaps cache. To reuse the exact index files from an existing analysis, pass
+``medial_wall_dir="/path/to/medial_wall"``; filenames must follow
+``lh.medial_wall.fsLR.32k.txt`` (and ``rh.medial_wall.fsLR.32k.txt`` for both
+hemispheres). Indices are zero-based. Reusing the same mask matters for exact
+reproduction of previously generated spins.
+
 Likewise, execution of the :func:`zoom.prepare.process_SBP` function requires the additional installation of the 
-``neuromaps`` package, which can be found `here <https://netneurolab.github.io/neuromaps/index.html>`_. Of note, 
+``neuromaps`` package, which can be found `neuromaps documentation <https://netneurolab.github.io/neuromaps/index.html>`_. Of note,
 In the original implementation of Alexander‑Bloch’s spatial permutation model in ``neuromaps``, the medial wall 
 is not removed beforehand. However, the medial wall lacks clear biological interpretability in surface‑based neuroimaging 
 and its inclusion may introduce ``NaN`` values. Therefore, we explicitly exclude medial wall values in the development 
-of the above function. And now we can plot the processed SBP data via ``wb_view``, which can be found `here <https://www.
+of the above function. And now we can plot the processed SBP data via ``wb_view``, which can be found `Connectome Workbench <https://www.
 humanconnectome.org/software/connectome-workbench>`_.
 
 .. figure::  images/FG2_HCPMMP.png
@@ -102,7 +117,7 @@ humanconnectome.org/software/connectome-workbench>`_.
 
 .. note:: 
     So far, ``zoom`` only supports the automated processing of surface‑based images. For volume‑based images, we recommend 
-    using ``brainsmash`` to implement the parameterized spatial permutation model, which can be found `here <https://brainsmash.
+    using ``brainsmash`` to implement the parameterized spatial permutation model, which can be found `BrainSMASH documentation <https://brainsmash.
     readthedocs.io/en/latest/index.html>`_.
 
 .. _usage_sc:
@@ -169,9 +184,19 @@ Arguments to :func:`zoom.sc_tool.compute_gss`
 
   Number of nearest neighbors for each cell, based on which GSS will be calculated.
 
-.. class:: gss_limit float, default 200.0
+.. class:: n_jobs int, default -1
   
-  Allowed maximum GSS value to avoid over-representation.
+  Number of parallel workers; -1 uses all CPUs available to joblib.
+  Missing ranks, neighbor graph and GSS metadata are initialized automatically.
+  A supplied neighbor graph is reused; ``d`` only applies when creating one.
+  Existing ``compute_gss(adata, n_jobs)`` positional calls remain supported.
+
+.. note::
+
+  Earlier documentation advertised a ``gss_limit=200`` cap, but the published
+  implementation never applied it. To preserve the scoring algorithm, no cap
+  is introduced. Passing ``gss_limit`` is deprecated and emits a warning;
+  this argument has no effect.
 
 The files produced by the three steps above will serve as inputs to the main class in ``zoom`` to associate SBPs with 
 the scRNA‑seq dataset, which will be described in the following sections.
