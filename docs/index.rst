@@ -25,6 +25,7 @@ Table of Contents
 
    installation.rst
    usage.rst
+   user_guide/modular_inputs.rst
    compatibility.rst
    changes.rst
    api.rst

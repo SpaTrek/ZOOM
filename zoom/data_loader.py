@@ -62,7 +62,10 @@ def load_sc(
 
 # A quick function to grep vertex number for each atlas
 def get_vertex_num(atlas, density, hemi):
-    atlas_vertex_dict = {'fsLR_32k': 32492, 
+    atlas_vertex_dict = {'fsLR_4k': 4002,
+                         'fsLR_8k': 7842,
+                         'fsaverage_3k': 2562,
+                         'fsLR_32k': 32492,
                          'fsLR_164k': 163842,
                          'fsaverage_10k': 10242, 
                          'fsaverage_41k': 40962, 

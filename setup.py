@@ -12,6 +12,10 @@ setup(
     url='https://github.com/SpaTrek/ZOOM',
     packages=['zoom'],
     install_requires=[line for line in requirements if line and not line.startswith('#')],
+    extras_require={
+        'spatial': ['brainsmash>=0.11,<0.12', 'brainspace>=0.1.10,<0.2'],
+        'eigenstrapping': ['eigenstrapping==0.1', 'numpy<2', 'lapy>=1.0.1,<2', 'netneurotools>=0.2.4,<0.3'],
+    },
     python_requires='>=3.9',
     license='MIT',
 )

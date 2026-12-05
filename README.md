@@ -84,3 +84,13 @@ Detailed guidance of ZOOM can be found [here](https://zoom-tutorial.readthedocs.
 
 ## Citation
 Nie, S. et al. Decoding molecular and cellular underpinnings of macroscopic spatial brain phenotypes with ZOOM. *Nature Methods* (2026). https://doi.org/10.1038/s41592-026-03348-8
+
+### Modular inputs
+
+Use `zoom.generate_nulls` for spin, BrainSMASH, Eigenstrapping, Moran spectral
+randomization, precomputed maps or a custom generator. `zoom.prepare.process_SBP`
+exposes these methods through `null_method` while retaining the published spin
+default. `abagen_ctx` now exposes donors, mirroring, anatomical filters,
+normalization and percentile/absolute stability thresholds. See the
+[modular-input guide](docs/user_guide/modular_inputs.rst) and
+[executable example](examples/modular_inputs.ipynb).

@@ -60,6 +60,7 @@ API Documents
    abagen_ctx
    process_SBP
    fetch_medial_wall
+   generate_nulls
 
 .. _ref_pls:
 

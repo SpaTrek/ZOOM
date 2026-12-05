@@ -9,10 +9,12 @@ The Allen Human Brain Atlas dataset
 -----------------------------------
 
 Spatial alignment of spatial brain phenotypes (SBPs) with transcriptomic data requires downloading and 
-preprocessing the anatomically comprehensive AHBA dataset. The preprocessing pipeline implemented in 
-``zoom``, adapted from `Dear, R. et al. <https://www.nature.com/articles/s41593-024-01624-4>`_, is 
-optimized for cortical samples. For whole-brain or subcortical analyses, alternative toolkits such as 
-``abagen`` are recommended to enable customized AHBA preprocessing. To improve the accuracy of spatial 
+preprocessing the anatomically comprehensive AHBA dataset. The default workflow,
+adapted from `Dear, R. et al. <https://www.nature.com/articles/s41593-024-01624-4>`_,
+retains left-cortical samples after right-to-left mirroring. Donors, mirroring,
+tissue classes, normalization, probe selection and stability filtering are
+configurable; see :ref:`modular_inputs`. Other registered spatial-expression
+matrices can also be supplied directly to ZOOM. To improve the accuracy of spatial
 registration in the AHBA dataset, we recommend using `donor-specific parcellation images <https://figshare.
 com/articles/dataset/AHBAdata/6852911>`_. ``zoom`` also provides an interface for explicitly supplied local
 parcellation images. Automatic HCP-MMP download is not available. You can prepare parcellated AHBA data into HCP-MMP1.0 atlas with the following Python
@@ -65,7 +67,8 @@ Arguments to :func:`zoom.prepare.abagen_ctx`
 
 .. class:: gene_stability_threshold float, default 0.5
   
-  Threshold for filtering genes based on differential stability across donors.
+  Percentile fraction for differential-stability filtering: 0.5 retains the top
+  half of genes. Use ``stability_percentile=False`` for an absolute DS cutoff.
 
 .. _usage_sbp:
 
@@ -117,7 +120,8 @@ humanconnectome.org/software/connectome-workbench>`_.
 
 .. note:: 
     So far, ``zoom`` only supports the automated processing of surface‑based images. For volume‑based images, we recommend 
-    using ``brainsmash`` to implement the parameterized spatial permutation model, which can be found `BrainSMASH documentation <https://brainsmash.
+    using ``zoom.generate_nulls`` with a voxel- or parcel-level distance matrix and
+    ``method="brainsmash"``. See :ref:`modular_inputs` and `BrainSMASH documentation <https://brainsmash.
     readthedocs.io/en/latest/index.html>`_.
 
 .. _usage_sc:
