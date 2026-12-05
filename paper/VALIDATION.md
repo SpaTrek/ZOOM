@@ -1,10 +1,10 @@
 # Validation record
 
-Audit date: **5 December 2026**. The computational checks ran inside the author's allocated Jupyter-CPU session, with 46 available CPUs. Each submitted check had a 55-minute wall-time limit. The input research directory and installed environments were not modified.
+Audit date: **5 December 2026**. Server checks used the allocated Jupyter-CPU session with 46 available CPUs and a 55-minute limit per submitted run. Original research inputs and shared environments were not modified. The resumed audit excludes **Fig. 5 and Extended Data Fig. 6**. A machine-readable record is available in [validation_summary.json](validation_summary.json).
 
 ## Numerical reconstruction
 
-The following comparisons used the archived analysis inputs and the publisher's final Source Data workbooks. The pass criterion is maximum absolute difference no greater than `1e-6`.
+These comparisons used archived analysis inputs and the publisher's final Source Data workbooks, with a maximum absolute tolerance of `1e-6`.
 
 | Check | Comparison | Maximum absolute difference |
 | --- | --- | ---: |
@@ -18,26 +18,37 @@ The following comparisons used the archived analysis inputs and the publisher's 
 | Fig. 2c simulation inputs | 137 parcels × 3 generated phenotypes | `9.77e-15` |
 | Extended Data Fig. 3c inputs | 137 parcels × 7 generated subcluster phenotypes | `9.99e-15` |
 
-The checks in `checks.py` reproduce the first seven comparisons, with simulation generation validated separately during the audit. These are comparisons of numerical outputs, not assertions of pixel-identical layouts.
+`checks.py` covers the first seven comparisons; simulation generation was checked separately. These are numerical comparisons, not assertions of pixel-identical layouts.
 
-## Rendering and regression checks
+## Rendering and R checks
 
-- All **46 Source Data-only panel entry points** executed successfully.
-- The download command fetched all 11 publisher archives into an empty directory; every SHA-256 matched the audited copy.
-- All R scripts parsed successfully. The common surface renderer passed a synthetic GIFTI test that included an unassigned vertex.
-- The initial complete registry run completed **61 of 92 entry points**. The other 31 initially lacked input assets or generated plotting files. Surface-mesh preparation and Supplementary Fig. 8 metric generation subsequently completed; a full rerun of those dependent panels remains outstanding after SSH connectivity was interrupted.
-- The actual RNA/GSS export was checked with both CSR and CSC storage and deliberately reordered cell identifiers.
-- Parallel scDRS scores match scDRS 1.0.2 serial scores, including the raw and normalized control matrices, with and without covariate correction.
-- Identifier alignment, output isolation, undefined-versus-zero F1 behavior, and all 31 notebook code cells were checked by `paper/tests/test_reproduction.py`. All six regression tests passed.
-- Representative Source Data plots and author-PDF panel crops were visually inspected. A heatmap colorbar overlap and experimental-axis labels were corrected during inspection.
-- Twelve original author-panel assets were extracted, rendered, visually inspected and copied through the asset interface. The complete Supplementary Fig. 5 notebook also executed in a fresh Python namespace. Nine panels affected by the final layout/label corrections were rerun successfully.
-- The animal-statistics script subsequently ran locally with R 4.4.1, afex 1.5-1 and emmeans 1.10.6. Omnibus tests for Fig. 5d/e and the illuminated interval of Fig. 5f agree with the caption at its reported precision; Fig. 5d's group contrasts also agree. Several Fig. 5e/f post hoc values still require the original comparison specification.
+- All **75 non-experimental panel entry points** executed successfully, including the surface panels, Supplementary Fig. 8 and the three network entry points. Fig. 1, Extended Data Fig. 1a and Extended Data Fig. 2a retain explicitly identified original illustrations.
+- All **46 Source Data-only entry points** passed in the earlier audit. All 11 publisher archives were downloaded into an empty directory and matched the audited SHA-256 checksums.
+- The network exporter regenerated TOM edges and the M6 network PDF from archived hdWGCNA objects. A slash in `L5/6 IT Car3-M6` required creating the output subdirectory. Network rendering follows the original within-module hub links and weight-dependent opacity; seeded display sampling and label placement do not claim pixel identity.
+- The working server R environment is R 4.2.1 with Seurat 5.1.0, hdWGCNA 0.4.5, WGCNA 1.73, UCell 2.2.0, VAM 1.1.0 and Matrix 1.6-5. Network export, receptor scoring and the seven-pathway UCell script executed in this environment.
+- Receptor UCell scores for six 30-gene signatures and 512 sampled cells match the archive within `5.00e-16`.
+- VAM squared distances for the same six signatures and **all 520,013 reference cells** match within `4.73e-11`. A smaller-cell check was unsuitable because VAM estimates gene variance from the supplied population. Gamma-CDF fitting was skipped in this distance-only validation; it does not change the squared distances used by the benchmark.
+- Correctly aligned pathway scores **do not match** the historical table. On 512 cells, reproducing the old gene-label assignment matches all seven cached columns within `4.95e-8`, while correct identifiers give differences of 0.263–0.394. Fig. 3f, Extended Data Fig. 4d and the pathway-correlation analysis in Fig. 3d require reassessment; see [PROVENANCE.md](PROVENANCE.md#pathway-score-gene-identifiers).
+
+## Modular spatial and AHBA interfaces
+
+- On real FG2 inputs, default spin phenotypes and surrogate values are unchanged from the prior implementation. BrainSMASH Base (137 parcels), BrainSMASH Sampled (29,696 valid surface vertices), Moran randomization (137 parcels), Eigenstrapping (100 surface modes), and fsLR 4k spin each feed successfully into the fixed **14-component** PLS model.
+- Each real-data adapter check used four permutations and one five-fold prediction repeat. These are bounded execution checks, not estimates of final inferential significance or a repeat of the 1,000-permutation benchmark.
+- Tests compare BrainSMASH and Moran outputs with their upstream implementations. Eigenstrapping tests compare against independent upstream execution with its omitted rotation seed supplied, check repeatability and serial/parallel agreement, and preserve the observed value distribution when resampling is enabled.
+- The paper's individual null-fit entry point also completed Spin, BrainSMASH and Eigenstrapping runs with four permutations and 7,773 gene weights. Dense vertex-level Moran eigendecomposition was not repeated; the parcel-level backend was exercised above.
+- Complete raw AHBA processing ran with published defaults, without mirroring, and with donor 9861 excluded before probe selection. The outputs contained 137 × 7,973, 129 × 8,005 and 150 × 8,047 region/gene entries, respectively.
+- The default result contains the archive's 7,773 genes plus 200 genes removed by the later single-cell intersection. All 137 regions and common expression values match exactly. Differential stability for all 15,946 common genes also matches exactly. The larger pre-intersection gene count is not a baseline mismatch.
+- The standalone modular-input notebook executed from a fresh namespace with all four backends. The optional raw AHBA cell is disabled in that small example; the real AHBA checks above validate that separate stage.
+
+## Regression and documentation
+
+- All 48 package regression tests passed on the server with all optional spatial dependencies present.
+- Six paper regression tests cover identifier alignment, output isolation, actual RNA/GSS layers, undefined-versus-zero F1, serial/parallel scDRS parity with and without covariates, and all 31 clean paper notebooks.
+- The Sphinx documentation builds with warnings treated as errors. Source Data plots, retained assets and generated network figures were visually inspected.
 
 ## Remaining limitations
 
-1. The Figshare DOI could not be verified as a complete public download. The file contract must be compared with the actual public archive.
-2. The final-figure PDFs support extraction of original illustrations, microscopy and representative traces. These assets still need to be distributed with the data or extracted with the provided script. Retaining an original asset is logged separately from recomputing statistics.
-3. The exact mouse-atlas cell export was not located. The original mouse panel can be retained explicitly, but this does not recreate its underlying expression/UMAP data.
-4. The server R executable did not load the complete original R library. Its initial BLAS-library lookup was resolved within the isolated task directory; package loading then stopped at a missing `lattice` dependency. Network export, R comparator fitting and UCell regeneration have not been validated to completion. The separate local animal-statistics check does not certify that server environment.
-5. The parameter and missing-value differences in [PROVENANCE.md](PROVENANCE.md) remain unresolved. In particular, the reconstructed Supplementary Fig. 8 values do not reproduce the historical manual missing-value mask.
-6. Full atlas integration, all 100 null-model fits, all parameter sweeps and de novo consensus-network construction were not repeated. A fresh conda installation was not tested end-to-end. Cached-data rendering and bounded numerical checks must not be represented as certification of those complete upstream pipelines.
+1. Completeness of the public Figshare archive has not been established against the file contract. Original illustrations also need distribution with the data or extraction using the supplied script.
+2. The pathway gene-label mismatch and other parameter/missing-value differences in [PROVENANCE.md](PROVENANCE.md) remain unresolved at the publication level. Supplementary Fig. 8 preserves computed values rather than reproducing the historical manual missing-value mask.
+3. Full atlas integration, all 100 null-model fits, all parameter sweeps, de novo consensus-network fitting and preservation were not repeated. A fresh full paper environment was not installed end-to-end. Cached rendering and bounded checks do not certify these stages.
+4. Experimental panels are outside the resumed audit. Earlier animal-statistics findings remain in the provenance record without further analysis.

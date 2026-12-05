@@ -1,0 +1,7 @@
+# Additional versions used for the four-model adapter checks.
+-r requirements.txt
+eigenstrapping==0.1
+lapy==1.5.0
+parspin==0.0.1
+netneurotools==0.2.4
+vtk==9.3.1

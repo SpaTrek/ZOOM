@@ -166,6 +166,7 @@ def receptor_ranks(paths):
 
 def module_network(paths, adhesion=False):
     from matplotlib.collections import LineCollection
+    from matplotlib.colors import to_rgba
     from .analysis import read_gmt
 
     nodes = table(paths, "supp6", "Supplementary Fig 6a")
@@ -181,12 +182,36 @@ def module_network(paths, adhesion=False):
         else set()
     )
     fig, ax = plt.subplots(figsize=(5, 5))
+    edges = edges[edges.gene1.isin(nodes.index) & edges.gene2.isin(nodes.index)].copy()
+    edges["module1"] = edges.gene1.map(nodes.module)
+    edges["module2"] = edges.gene2.map(nodes.module)
     if adhesion:
         edges = edges[edges.gene1.isin(selected) & edges.gene2.isin(selected)]
     else:
-        # Seeded sampling matches the original 10% edge display while keeping all nodes.
-        edges = edges.sample(frac=0.1, random_state=12345)
-    edges = edges[edges.gene1.isin(nodes.index) & edges.gene2.isin(nodes.index)]
+        # Match ModuleUMAPPlot: within-module links to the 50 hubs, sampled per module.
+        hubs = set(
+            gene
+            for _, block in nodes.groupby("module", sort=False)
+            for gene in block.nlargest(50, "kME").index
+        )
+        edges = edges[
+            (edges.module1 == edges.module2)
+            & (edges.gene1.isin(hubs) | edges.gene2.isin(hubs))
+        ]
+        edges = edges.groupby("module1", sort=False).sample(
+            frac=0.1, random_state=12345
+        )
+    edge_colors = np.array(
+        [
+            to_rgba(palette[first] if first == second else ".75")
+            for first, second in zip(edges.module1, edges.module2)
+        ]
+    )
+    for indices in edges.groupby("module1", sort=False).indices.values():
+        weight = edges.iloc[indices].weight.to_numpy()
+        spread = np.ptp(weight)
+        scaled = (weight - weight.min()) / spread if spread else np.ones(len(weight))
+        edge_colors[indices, 3] = 0.25 * scaled
     segments = np.stack(
         [
             nodes.loc[edges.gene1, ["UMAP1", "UMAP2"]].to_numpy(),
@@ -196,9 +221,10 @@ def module_network(paths, adhesion=False):
     )
     ax.add_collection(
         LineCollection(
-            segments, colors=".6", linewidths=0.3, alpha=0.2, rasterized=True
+            segments, colors=edge_colors, linewidths=0.3, rasterized=True, zorder=1
         )
     )
+    label_blocks = []
     for module, block in nodes.groupby("module", sort=False):
         ax.scatter(
             block.UMAP1,
@@ -209,6 +235,7 @@ def module_network(paths, adhesion=False):
             linewidths=0,
             label=module.rsplit("-", 1)[1],
             rasterized=True,
+            zorder=2,
         )
         labels = (
             block.loc[block.index.isin(selected)]
@@ -224,11 +251,13 @@ def module_network(paths, adhesion=False):
                 marker="D",
                 edgecolors="black",
                 linewidths=0.5,
+                zorder=3,
             )
-        for gene, row in labels.iterrows():
-            ax.annotate(gene, (row.UMAP1, row.UMAP2), fontsize=6, fontstyle="italic")
+        label_blocks.append(labels)
     ax.set_aspect("equal")
+    ax.margins(0.12)
     ax.axis("off")
+    _network_labels(ax, pd.concat(label_blocks))
     ax.legend(
         frameon=False,
         markerscale=2,
@@ -237,6 +266,43 @@ def module_network(paths, adhesion=False):
         bbox_to_anchor=(1, 1),
     )
     return plots.finish(paths, fig, "supp6_a" if adhesion else "supp7_a_network", nodes)
+
+
+def _network_labels(ax, labels):
+    """Place gene labels deterministically without overlapping other labels."""
+    ax.figure.canvas.draw()
+    renderer = ax.figure.canvas.get_renderer()
+    bounds = ax.get_window_extent(renderer)
+    occupied = []
+    for gene, row in labels.iterrows():
+        position = (row.UMAP1, row.UMAP2)
+        for distance in (5, 13, 23, 35, 48):
+            for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1), (0, 1), (0, -1)):
+                text = ax.annotate(
+                    gene,
+                    position,
+                    xytext=(dx * distance, dy * distance),
+                    textcoords="offset points",
+                    ha="left" if dx >= 0 else "right",
+                    va="bottom" if dy >= 0 else "top",
+                    fontsize=6,
+                    fontstyle="italic",
+                    zorder=4,
+                )
+                box = text.get_window_extent(renderer).expanded(1.08, 1.15)
+                inside = bounds.contains(box.x0, box.y0) and bounds.contains(
+                    box.x1, box.y1
+                )
+                if inside and not any(box.overlaps(previous) for previous in occupied):
+                    break
+                text.remove()
+            else:
+                continue
+            break
+        else:
+            text = ax.annotate(gene, position, fontsize=6, fontstyle="italic", zorder=4)
+            box = text.get_window_extent(renderer)
+        occupied.append(box)
 
 
 def module_eigengenes(paths, restricted=True, module6=False):

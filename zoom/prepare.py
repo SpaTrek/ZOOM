@@ -239,7 +239,9 @@ def process_SBP(
         )
     surface_nulls = np.full((vertex_num, n_perm), np.nan)
     surface_nulls[mask] = surrogate.to_numpy()
-    observed = np.array([np.mean(values[parcel_data == label]) for label in labels])
+    observed = np.array(
+        [np.mean(values[parcel_data == label]) for label in labels], dtype=float
+    )
     nulls = np.array(
         [np.mean(surface_nulls[parcel_data == label], axis=0) for label in labels]
     )

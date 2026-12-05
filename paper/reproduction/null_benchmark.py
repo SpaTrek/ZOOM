@@ -10,7 +10,12 @@ METHODS = ["Seurat", "VISION", "VAM", "UCell", "scDRS"] + [
 ]
 
 
-def fit_null(paths, number, method="Spin", n_permutations=1000):
+def fit_null(paths, number, method="Spin", n_permutations=1000, *, null_kwargs=None):
+    """Regenerate one calibration fit using the public spatial-null interface.
+
+    Model-specific overrides are explicit sensitivity settings. Use the archived
+    probability matrices for exact reconstruction of the published benchmark.
+    """
     from zoom import ZOOM
     from zoom.data_loader import load_parc
     import nibabel as nib
@@ -21,22 +26,38 @@ def fit_null(paths, number, method="Spin", n_permutations=1000):
         f"Revision/SPT/Null_simulation/Null_SBP/null_{number}.func.gii"
     )
     atlas = paths.input("HCPMMP/lh.HCPMMP1.fsLR.32k.label.gii")
-    options = {"n_jobs": paths.n_jobs}
+    if method not in NULL_MODELS:
+        raise ValueError(f"Unknown null model: {method}.")
+    options = {}
+    overrides = dict(null_kwargs or {})
     surface = "Revision/SPT/surface/fsLR_32k/space-fsLR_den-32k_hemi-lh_"
-    if method in ["BrainSMASH", "Eigenstrapping"]:
+    if method == "BrainSMASH":
         options.update(
             D=paths.input(surface + "D_sorted.npy"),
             index=paths.input(surface + "index.npy"),
-            mmap_mode="r",
         )
     if method == "Eigenstrapping":
         options.update(
             emodes=paths.input(surface + "emodes.txt"),
             evals=paths.input(surface + "evals.txt"),
-            n_modes=600,
+            num_modes=600,
             resample=True,
             use_cholmod=False,
         )
+    if method == "MSR" and "w" not in overrides:
+        from brainspace.mesh.mesh_io import read_surface
+        from brainspace.mesh import mesh_elements
+        from neuromaps.datasets import fetch_fslr
+        from zoom.prepare import fetch_medial_wall
+
+        mesh = read_surface(str(fetch_fslr(density="32k")["midthickness"][0]))
+        mask = np.ones(mesh.n_points, dtype=bool)
+        mask[fetch_medial_wall("fsLR", "32k", "L")] = False
+        weights = mesh_elements.get_ring_distance(mesh, n_ring=1, mask=mask)
+        weights.data = 1.0 / weights.data
+        weights.eliminate_zeros()
+        options["w"] = weights
+    options.update(overrides)
     if method == "Shuffle":
         labels = load_parc(atlas, "fsLR", "32k", "lh")
         values = np.asarray(nib.load(filename).agg_data())
@@ -62,6 +83,7 @@ def fit_null(paths, number, method="Spin", n_permutations=1000):
             seed=123 * number,
             null_method=method,
             null_kwargs=options,
+            n_jobs=paths.n_jobs,
         )
     model = ZOOM(
         expression,

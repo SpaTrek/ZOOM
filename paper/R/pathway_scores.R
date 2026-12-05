@@ -1,7 +1,8 @@
-# GSS-based UCell scores for the seven displayed pathways.
+# Gene-aligned GSS-based UCell scores; see the historical mismatch in PROVENANCE.md.
 args <- commandArgs(trailingOnly = FALSE)
 script_dir <- dirname(normalizePath(sub("^--file=", "", args[grepl("^--file=", args)])))
 source(file.path(script_dir, "paths.R"))
+message("Using explicit GSS gene identifiers; these scores differ from the historical positional-label pathway table. See paper/PROVENANCE.md.")
 library(Seurat)
 library(UCell)
 library(Matrix)

@@ -21,10 +21,13 @@ write.csv(edges, result_path("derived_network/Car3_edges.csv"))
 set.seed(12345)
 object <- ResetModuleColors(object, list("L5/6 IT Car3-M6" = "#023481"))
 network_dir <- dirname(result_path("derived_network/m6/placeholder"))
-ModuleNetworkPlot(object, outdir = network_dir, mods = "L5/6 IT Car3-M6",
+module <- paste0(group, "-M6")
+network_file <- file.path(network_dir, paste0(module, ".pdf"))
+# hdWGCNA retains slashes in module names when constructing output paths.
+dir.create(dirname(network_file), recursive = TRUE, showWarnings = FALSE)
+ModuleNetworkPlot(object, outdir = network_dir, mods = module,
                   n_inner = 20, n_outer = 30, n_conns = Inf,
                   plot_size = c(10, 10), vertex.label.cex = 1)
-network_files <- list.files(network_dir, pattern = "\\.pdf$", full.names = TRUE)
-stopifnot(length(network_files) == 1)
-file.copy(network_files[[1]], result_path("derived_network/M6_network.pdf"), overwrite = TRUE)
+stopifnot(file.exists(network_file))
+file.copy(network_file, result_path("derived_network/M6_network.pdf"), overwrite = TRUE)
 writeLines(capture.output(sessionInfo()), result_path("derived_network/sessionInfo.txt"))

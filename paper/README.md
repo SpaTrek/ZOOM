@@ -4,7 +4,7 @@ Code for Nie et al., *Decoding molecular and cellular underpinnings of macroscop
 
 The `figures/` directory contains one independent notebook for each of the 5 main figures, 6 Extended Data figures and 9 Supplementary figures. The notebooks produce individual panels as PDF and PNG files. Final Illustrator page composition is separate from numerical reproduction. `analyses/` contains the underlying analysis entry points; expensive stages are explicitly disabled by default when archived results are available.
 
-**Release status:** the numerical checks listed in [VALIDATION.md](VALIDATION.md) pass. Full end-to-end reproduction is not yet certified: the public data archive, several original assets, the R environment and the provenance differences in [PROVENANCE.md](PROVENANCE.md) still require verification. Source Data plots and recomputed analyses are distinguished below.
+**Release status:** all 75 non-experimental plotting entry points run with the author's archived data and generated network inputs. Numerical checks and their scope are listed in [VALIDATION.md](VALIDATION.md). Full reproduction from public downloads is not yet certified: archive completeness and the differences in [PROVENANCE.md](PROVENANCE.md) remain unresolved. In particular, correctly aligned pathway scoring differs from the historical scores because the old R script assigned gene names in a different order. Rendering archived scores does not validate that calculation.
 
 ## Install
 
@@ -18,7 +18,9 @@ python -m pip install --no-deps -e .
 python -m ipykernel install --user --name zoom-paper --display-name 'Python (zoom-paper)'
 ```
 
-`requirements.txt` records the Python versions used for server checks. Optional R stages require Seurat 5, hdWGCNA, WGCNA, UCell, VAM, dplyr, progress, afex and emmeans. Each R script writes its `sessionInfo()`. An exact, working R environment has not yet been validated; do not treat unpinned R dependencies as a reproducibility lockfile. Eigenstrapping is an additional dependency only when regenerating that spatial-null model.
+`requirements.txt` records the Python versions used for server checks, including the exact abagen revision. To regenerate all four spatial-null models, also install `paper/requirements-spatial.txt`.
+
+The network and scoring scripts were exercised with R 4.2.1, Seurat 5.1.0, hdWGCNA 0.4.5, WGCNA 1.73, UCell 2.2.0, VAM 1.1.0 and Matrix 1.6-5. The author's cluster supplies this R through `module load R/4.2.1`; use an equivalent installation elsewhere. The comparator scripts also require `progress`. Each R script writes its `sessionInfo()`. These are tested versions, not a verified clean-install lockfile. The optional experimental scripts additionally require afex and emmeans.
 
 ## Configure the data
 
@@ -44,6 +46,8 @@ This route needs only the publisher's public XLSX files. It does not rerun the u
 ```bash
 python paper/run.py download-sources
 python paper/run.py figures --source-only --keep-going
+# Computational figures only:
+python paper/run.py figures --exclude-experiments --keep-going
 ```
 
 The downloader records SHA-256 checksums and retrieves the statistical workbooks from the article's supplementary-material links. Forty-six panel entry points can be plotted this way. The publisher's Supplementary Source Data ZIP contains workbooks for Supplementary Figs. 1–7 and 9; Supplementary Fig. 8 requires the validation-run data.
@@ -73,7 +77,7 @@ Run `analyses/00_prepare.ipynb` to prepare cell metadata, corrected receptor-exp
 | Supplementary 8 | Archived sensitivity runs; analysis 08 |
 | Supplementary 9 | Archived cross-validated gene-size curves; analysis 09 |
 
-To regenerate the pathway scores, first call `reproduction.prepare.export_gss_for_r(paths)` and then run `Rscript paper/R/pathway_scores.R`. The complete matrix is exported with explicit gene/cell identifiers because UCell ranks depend on the full gene universe. For network plots, run `Rscript paper/R/export_network.R`; full network fitting and preservation are separate scripts.
+To calculate pathway scores with correct gene identifiers, first call `reproduction.prepare.export_gss_for_r(paths)` and then run `Rscript paper/R/pathway_scores.R`. The complete matrix is exported with explicit gene/cell identifiers because UCell ranks depend on the full gene universe. This produces a corrected analysis, not an exact reconstruction of the historical pathway table; see [PROVENANCE.md](PROVENANCE.md#pathway-score-gene-identifiers). Use a separate output directory when comparing it with the archived figures. For network plots, run `Rscript paper/R/export_network.R`; full network fitting and preservation are separate scripts.
 
 ## Original illustrative and experimental assets
 
@@ -101,3 +105,13 @@ The second command compares reconstructed statistics with the published workbook
 Full null calibration, repeated PLS fitting and consensus networks can exceed one hour. Run these as separate scheduler jobs; cached inputs support the plotting workflow. During the release audit, computational checks used the allocated 46 CPUs and a 55-minute timeout per job. No complete 100-null-by-1,000-permutation benchmark or de novo atlas integration was rerun.
 
 The previous manuscript notebooks remain available in Git history. Source notebook hashes and extraction locations are recorded in [source_provenance.json](source_provenance.json). Third-party adaptations retain their upstream licenses; see [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Alternative preparation workflows
+
+The public package now provides the four spatial-null adapters used in revision,
+precomputed/custom surrogate inputs, and configurable AHBA processing. See the
+[modular-input guide](../docs/user_guide/modular_inputs.rst) and
+[bounded executable example](../examples/modular_inputs.ipynb). The paper helper
+imports the public implementation instead of maintaining a second copy. Changing
+a null model or preprocessing setting is a sensitivity analysis; use the archived
+final settings for exact figure reconstruction.

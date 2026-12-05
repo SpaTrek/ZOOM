@@ -35,6 +35,11 @@ def main():
         help="Use only the published XLSX workbooks.",
     )
     figures.add_argument(
+        "--exclude-experiments",
+        action="store_true",
+        help="Exclude main Fig. 5 and Extended Data Fig. 6.",
+    )
+    figures.add_argument(
         "--keep-going",
         action="store_true",
         help="Record errors and continue to the next panel.",
@@ -73,6 +78,8 @@ def main():
 
     configure()
     selected = args.figure or list(PANELS)
+    if args.exclude_experiments:
+        selected = [name for name in selected if name not in {"fig5", "ed6"}]
     unknown = set(selected).difference(PANELS)
     if unknown:
         parser.error(f"Unknown figures: {sorted(unknown)}")

@@ -277,5 +277,32 @@
       "source": "Author-selected ABC atlas cells with original UMAP and Nr4a2 expression.",
       "stage": "Extended Data Fig. 6a"
     }
+  ],
+  "optional_regeneration_inputs": [
+    {
+      "path": "Revision/SPT/surface/fsLR_32k/space-fsLR_den-32k_hemi-lh_D_sorted.npy",
+      "stage": "BrainSMASH Sampled",
+      "description": "Sorted distances for the valid-vertex mask; rows match the phenotype."
+    },
+    {
+      "path": "Revision/SPT/surface/fsLR_32k/space-fsLR_den-32k_hemi-lh_index.npy",
+      "stage": "BrainSMASH Sampled",
+      "description": "Zero-based sorting indices paired with D_sorted.npy."
+    },
+    {
+      "path": "Revision/SPT/surface/fsLR_32k/space-fsLR_den-32k_hemi-lh_emodes.txt",
+      "stage": "Paper Eigenstrapping null fits",
+      "description": "Archived 1000-column surface eigenbasis; the paper helper requests 600 modes by default."
+    },
+    {
+      "path": "Revision/SPT/surface/fsLR_32k/space-fsLR_den-32k_hemi-lh_evals.txt",
+      "stage": "Paper Eigenstrapping null fits",
+      "description": "Positive ascending eigenvalues matching emodes.txt."
+    },
+    {
+      "pattern": "Revision/SPT/Null_simulation/Null_SBP/null_{number}.func.gii",
+      "stage": "Null calibration",
+      "description": "Archived simulated phenotypes, numbered 1 through 100."
+    }
   ]
 }
