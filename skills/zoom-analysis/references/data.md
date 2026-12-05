@@ -1,0 +1,77 @@
+# Reference acquisition
+
+Use the article's [Data Availability](https://www.nature.com/articles/s41592-026-03348-8#data-availability)
+as the source registry. Inspect public metadata and existing local inputs before
+downloading. Store downloads in a reusable cache, separate from result directories.
+
+| Resource | Source | Use |
+| --- | --- | --- |
+| Processed study inputs | [Figshare 34697061](https://doi.org/10.6084/m9.figshare.34697061) | Prepared AHBA/DS, cortical reference and archived analysis inputs; inspect actual files and archive contents |
+| AHBA microarray | [Allen Human Brain Atlas](https://human.brain-map.org/) | Fetch/process with abagen when a matching prepared expression matrix is absent |
+| Donor-specific HCP-MMP images | [Figshare 6852911](https://doi.org/10.6084/m9.figshare.6852911) | Native donor images for AHBA processing; preserve donor-ID mappings |
+| Adult cortical single-cell atlas | [UCSC adult cortex atlas](https://adult-ctx-meta-atlas.cells.ucsc.edu/) | Public RNA reference for preparation when a suitable processed h5ad is absent |
+| Surface templates and published brain maps | [neuromaps](https://netneurolab.github.io/neuromaps/) | Geometry, masks and selected published phenotypes |
+| ABC Atlas | [Allen ABC Atlas](https://knowledge.brain-map.org/abcatlas) | Additional reference/marker analyses when relevant to the requested question |
+
+Raw atlas downloads do not necessarily contain the study's reannotations,
+integrated coordinates, GSS or donor metadata in identical form. Preserve the
+actual labels and record differences when deriving a new reference. A public
+original dataset is a preparation route, not evidence of an exact study cache.
+
+## Figshare helper
+
+Set `ZOOM_SKILL` to this skill directory. The helper uses Python's standard
+library and makes no authenticated requests. First list the public files:
+
+```bash
+python "$ZOOM_SKILL/scripts/figshare_data.py" --article 34697061 --list
+```
+
+The JSON contains the article version, license, filenames, byte sizes, MD5
+checksums and download URLs. Select exact filenames from that response. Pin the
+listed version and choose a byte limit consistent with the user's resources:
+
+```bash
+python "$ZOOM_SKILL/scripts/figshare_data.py" \
+  --article ARTICLE_ID --version VERSION --file 'EXACT_FILENAME' \
+  --output-dir /path/to/reference_cache --max-bytes BYTE_LIMIT
+```
+
+`ARTICLE_ID`, `VERSION`, `EXACT_FILENAME` and `BYTE_LIMIT` are values to fill from
+the metadata and analysis plan. Multiple `--file` arguments select multiple
+files. The helper verifies the advertised size/MD5, records a local SHA-256 and
+source metadata, and reuses valid cached files. It does not overwrite a mismatched
+existing file, extract archives, or automatically download every file. Failed
+transfers can be rerun; an incomplete file is not treated as a valid cache.
+
+Inspect archive member names and expanded sizes before extraction into a new
+directory. Confirm the files required for the chosen route; a DOI alone is not
+a verified file manifest. The paper's `data_manifest.json` also lists generated
+and figure-specific inputs, so it is not an instruction to download every entry
+for a new phenotype.
+
+If metadata or file access returns an HTTP error, identify the endpoint/status.
+One network's failure does not imply global unavailability. Try the DOI landing
+page or another documented public source; ask for a local copy when necessary.
+Do not guess file IDs, fabricate URLs/checksums, circumvent access restrictions,
+or replace missing references with synthetic data for the final analysis.
+
+## Rebuilding preparation inputs
+
+Use `zoom.prepare.abagen_ctx` with matching atlas images and metadata. It exposes
+donors, mirroring, tissue filters, normalization, probe selection and stability
+thresholds. Preserve donor IDs when excluding donors. Its `return_details=True`
+result records donor data, settings and the abagen report. The local
+`fetch_atlas('HCP-MMP', image=..., info=...)` wrapper does not download donor images.
+
+For RNA-only h5ad, follow the reference's preprocessing and annotation scheme,
+then let `ZOOM_SC` compute missing GSS or call `zoom.sc_tool.compute_gss` explicitly.
+Save the prepared h5ad to a new path. Full-reference GSS may take hours; respect
+the user's runtime limit and report that prerequisite as pending when it cannot
+finish within the requested budget. Preserve the source RNA for RNA-based
+downstream analyses.
+
+Fetch only the geometry and optional pathway libraries needed by the chosen
+workflow. Record source URL/DOI, version, checksum, license and preparation
+settings. Gene-set libraries must have a fixed name/version; do not silently use
+an updated library under a historical analysis label.

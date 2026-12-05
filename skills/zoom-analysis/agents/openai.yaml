@@ -1,0 +1,4 @@
+interface:
+  display_name: "ZOOM Agent Skill"
+  short_description: "Run spatial imaging-transcriptomics with ZOOM"
+  default_prompt: "Use $zoom-analysis to analyze my spatial brain phenotype with matched reference data and reproducible outputs."
