@@ -26,6 +26,9 @@ From the repository root:
 Spin tests use the existing neuromaps dependency. BrainSMASH and Moran spectral
 randomization use the ``spatial`` extra. Eigenstrapping is a separate extra;
 precomputed eigenmodes avoid recomputing the surface eigendecomposition. The
+Eigenstrapping extra constrains NumPy, SciPy, LaPy and netneurotools to compatible
+versions, including the older SciPy helper imported by netneurotools 0.2.
+Install it in a dedicated environment if other software needs newer versions. The
 published archived null matrices remain the appropriate inputs for exact paper
 reproduction.
 
