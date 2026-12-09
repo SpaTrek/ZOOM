@@ -91,6 +91,23 @@ class AgentDataTests(unittest.TestCase):
         self.assertEqual(fetch.call_args_list[-1].args[0], helper.API + "/1/versions/2")
         self.assertEqual(json.loads(out.getvalue())["files"], [self.file])
 
+    def test_supplied_md5_fallback_when_computed_md5_empty(self):
+        large_record = dict(
+            self.file,
+            name="adata_ctx_gss.h5ad",
+            computed_md5="",
+            supplied_md5=hashlib.md5(self.content).hexdigest(),
+        )
+        with patch.object(helper, "open_url", return_value=io.BytesIO(self.content)):
+            provenance = helper.cache_file(large_record, self.metadata, self.output)
+        self.assertEqual(provenance["figshare_md5_field"], "supplied_md5")
+        self.assertEqual(provenance["figshare_md5"], large_record["supplied_md5"])
+
+    def test_missing_both_md5_fields_is_rejected(self):
+        no_md5 = dict(self.file, computed_md5="", supplied_md5="")
+        with self.assertRaisesRegex(ValueError, "no usable Figshare MD5"):
+            helper.file_spec(no_md5)
+
     def test_http_error_identifies_endpoint_without_claiming_private_data(self):
         url = helper.API + "/1"
         with patch.object(helper, "urlopen", side_effect=HTTPError(url, 403, "Forbidden", {}, None)):

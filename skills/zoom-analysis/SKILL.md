@@ -35,8 +35,16 @@ record the rationale before expensive computation. Fourteen components and
 
 Read [data.md](references/data.md). Follow the article's Data Availability,
 prefer an appropriate processed reference, and reuse validated local files.
+Figshare `34697061` hosts the adult cortical single-cell GSS reference
+(`adata_ctx_gss.h5ad`, ~21 GB), `sc_metadata.csv` and
+`Single-cell-source-data.xlsx`; fetch published brain maps and surface templates
+from `neuromaps` and prepare regional AHBA expression/DS with
+`zoom.prepare.abagen_ctx` (using donor-specific HCP-MMP parcellations from
+Figshare `6852911` when reproducing the HCP-MMP cortical workflow).
 The bundled Figshare helper lists versioned metadata and downloads selected
-files with size/checksum verification. It does not assume an archive is complete.
+files with size/checksum verification (falling back to `supplied_md5` when
+Figshare leaves `computed_md5` empty on large uploads). It does not assume an
+archive is complete.
 On an access failure, report the failing URL/status and use another documented
 public source or a user-supplied local copy. An HTTP error in one environment
 does not establish that the dataset is private or unavailable to everyone.
@@ -80,7 +88,14 @@ task-specific preparation code and parameters alongside the results.
 
 For exact tutorial reproduction, retain **FG2, 14 fixed components, VIP,
 negative pole, 35 genes, group BH, Subcluster, alpha 0.1 and min_score 3**.
-The archived paper's 30-gene settings and the README's ΔMT example are distinct.
+To reproduce Supplementary Fig. 8's robustness and leave-one-donor-out (LODO)
+benchmark settings, use **10 fixed components and 300 genes (`VIP`)**, run
+`zoom.prepare.abagen_ctx(..., exclude_donors=[donor_id])` per held-out donor,
+and pass each fold's recalculated `DS` to `ZOOM_SC`; for exploratory sensitivity
+analyses, users are encouraged to also test alternative component counts or
+gene-set sizes. The archived paper's 30-gene FG2 settings, Supplementary Data
+Table 3 phenotype-specific main settings, and the README's ΔMT example are
+distinct.
 
 ## Deliver and verify
 

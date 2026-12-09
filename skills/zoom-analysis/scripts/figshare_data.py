@@ -58,12 +58,16 @@ def file_spec(record):
     size = record["size"]
     if not isinstance(size, int) or isinstance(size, bool) or size < 0:
         raise ValueError(f"Invalid advertised byte size for {name}.")
-    md5 = str(record.get("computed_md5", "")).lower()
+    md5_field = "computed_md5"
+    md5 = str(record.get("computed_md5") or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{32}", md5):
+        md5_field = "supplied_md5"
+        md5 = str(record.get("supplied_md5") or "").lower()
     if not re.fullmatch(r"[0-9a-f]{32}", md5):
         raise ValueError(f"{name} has no usable Figshare MD5; verify its source separately.")
     if urlsplit(record["download_url"]).scheme != "https":
         raise ValueError(f"{name} does not have an HTTPS download URL.")
-    return name, size, md5
+    return name, size, md5, md5_field
 
 
 def digests(path):
@@ -92,7 +96,7 @@ def atomic_json(path, record):
 
 
 def cache_file(record, metadata, output):
-    name, expected_size, expected_md5 = file_spec(record)
+    name, expected_size, expected_md5, md5_field = file_spec(record)
     output.mkdir(parents=True, exist_ok=True)
     target = output / name
     lock = output / f".{name}.zoom-lock"
@@ -132,8 +136,8 @@ def cache_file(record, metadata, output):
             "article": metadata["id"], "version": metadata["version"],
             "doi": metadata.get("doi"), "license": metadata.get("license"),
             "file_id": record["id"], "name": name, "source": record["download_url"],
-            "size": size, "figshare_md5": md5, "local_sha256": sha256,
-            "reused": reused,
+            "size": size, "figshare_md5": md5, "figshare_md5_field": md5_field,
+            "local_sha256": sha256, "reused": reused,
         }
         atomic_json(output / f"{name}.zoom-provenance.json", provenance)
         return provenance

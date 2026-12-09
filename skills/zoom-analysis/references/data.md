@@ -6,12 +6,20 @@ downloading. Store downloads in a reusable cache, separate from result directori
 
 | Resource | Source | Use |
 | --- | --- | --- |
-| Processed study inputs | [Figshare 34697061](https://doi.org/10.6084/m9.figshare.34697061) | Prepared AHBA/DS, cortical reference and archived analysis inputs; inspect actual files and archive contents |
-| AHBA microarray | [Allen Human Brain Atlas](https://human.brain-map.org/) | Fetch/process with abagen when a matching prepared expression matrix is absent |
-| Donor-specific HCP-MMP images | [Figshare 6852911](https://doi.org/10.6084/m9.figshare.6852911) | Native donor images for AHBA processing; preserve donor-ID mappings |
-| Adult cortical single-cell atlas | [UCSC adult cortex atlas](https://adult-ctx-meta-atlas.cells.ucsc.edu/) | Public RNA reference for preparation when a suitable processed h5ad is absent |
-| Surface templates and published brain maps | [neuromaps](https://netneurolab.github.io/neuromaps/) | Geometry, masks and selected published phenotypes |
+| Cortical GSS reference & source data | [Figshare 34697061](https://doi.org/10.6084/m9.figshare.34697061) | `adata_ctx_gss.h5ad` (adult cortical scRNA-seq with precomputed GSS, ~21 GB), `sc_metadata.csv`, and `Single-cell-source-data.xlsx`; inspect live version/files before downloading |
+| AHBA microarray | [Allen Human Brain Atlas](https://human.brain-map.org/) | Fetch/process regional expression and `DS` with `zoom.prepare.abagen_ctx` (including leave-one-donor-out via `exclude_donors`) |
+| Donor-specific HCP-MMP images | [Figshare 6852911](https://doi.org/10.6084/m9.figshare.6852911) | Native donor HCP-MMP parcellations for AHBA processing; preserve donor-ID mappings |
+| Adult cortical single-cell atlas | [UCSC adult cortex atlas](https://adult-ctx-meta-atlas.cells.ucsc.edu/) | Upstream RNA reference when rebuilding from raw counts instead of reusing `adata_ctx_gss.h5ad` |
+| Surface templates and published brain maps | [neuromaps](https://netneurolab.github.io/neuromaps/) | Geometry, medial-wall masks and published neuroimaging maps (e.g., PET, MRI, fMRI, MEG) |
 | ABC Atlas | [Allen ABC Atlas](https://knowledge.brain-map.org/abcatlas) | Additional reference/marker analyses when relevant to the requested question |
+
+For standard adult human cortical analyses, download `adata_ctx_gss.h5ad` from
+Figshare `34697061` (check disk space and pass `--max-bytes 22000000000` or
+larger), obtain the target brain map and surface geometry from `neuromaps` (or
+the user), and generate regional AHBA expression and `DS` with
+`zoom.prepare.abagen_ctx` (using donor-specific HCP-MMP images from Figshare
+`6852911` for the study's HCP-MMP workflow). Legacy `paper/` reproduction
+scripts expect this file at `dataset_reannot/adult_ctx_gss.h5ad`.
 
 Raw atlas downloads do not necessarily contain the study's reannotations,
 integrated coordinates, GSS or donor metadata in identical form. Preserve the
@@ -38,11 +46,15 @@ python "$ZOOM_SKILL/scripts/figshare_data.py" \
 ```
 
 `ARTICLE_ID`, `VERSION`, `EXACT_FILENAME` and `BYTE_LIMIT` are values to fill from
-the metadata and analysis plan. Multiple `--file` arguments select multiple
-files. The helper verifies the advertised size/MD5, records a local SHA-256 and
-source metadata, and reuses valid cached files. It does not overwrite a mismatched
-existing file, extract archives, or automatically download every file. Failed
-transfers can be rerun; an incomplete file is not treated as a valid cache.
+the metadata and analysis plan (for example, `adata_ctx_gss.h5ad` on article
+`34697061` is ~20.95 GB, so set `--max-bytes` to at least `22000000000`).
+Multiple `--file` arguments select multiple files. The helper verifies the
+advertised size and MD5 (preferring `computed_md5` and falling back to
+`supplied_md5` when Figshare leaves `computed_md5` empty on large uploads),
+records a local SHA-256 and source metadata, and reuses valid cached files. It
+does not overwrite a mismatched existing file, extract archives, or
+automatically download every file. Failed transfers can be rerun; an incomplete
+file is not treated as a valid cache.
 
 Inspect archive member names and expanded sizes before extraction into a new
 directory. Confirm the files required for the chosen route; a DOI alone is not

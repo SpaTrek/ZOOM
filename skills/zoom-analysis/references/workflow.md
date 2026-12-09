@@ -42,6 +42,43 @@ mask. Alternative nulls use `null_method`/`null_kwargs`; prepared regional input
 use `zoom.generate_nulls` directly. Read the modular-input tutorial for geometry,
 orientation and AHBA options. Never pass another phenotype's saved null values.
 
+## Prepare AHBA expression (full-reference or leave-one-donor-out)
+
+Prepare regional AHBA expression and cross-donor differential stability (`DS`)
+with `zoom.prepare.abagen_ctx`. For donor-specific HCP-MMP parcellations
+downloaded and extracted from Figshare `6852911`, load the donor-ID-to-image
+mapping with `zoom.prepare.fetch_atlas("HCP-MMP", image=..., info=...)` and pass
+`atlas=hcp["image"]`, `atlas_info=hcp["info"]`, and an AHBA cache `data_dir`:
+
+```python
+from zoom.prepare import abagen_ctx, fetch_atlas
+
+hcp = fetch_atlas("HCP-MMP", image=donor_image_dict, info="/path/to/HCPMMP_info.csv")
+# Full-reference (all 6 donors): exclude_donors=None
+# Leave-one-donor-out: e.g. exclude_donors=["9861"] (repeat for 9861, 10021, 12876, 14380, 15496, 15697)
+expression, ds = abagen_ctx(
+    atlas=hcp["image"],
+    atlas_info=hcp["info"],
+    data_dir="/path/to/ahba_cache",
+    donors_threshold=3,
+    gene_stability_threshold=0.5,
+    exclude_donors=None,
+    lr_mirror="rightleft",
+    hemisphere="L",
+)
+expression.to_csv("expression.csv")
+ds.to_csv("DS.csv")
+```
+
+For leave-one-donor-out (LODO) runs, exclude each donor before the full abagen
+pipeline (`exclude_donors=[donor_id]`), align `phenotype` and `nulls` to the
+retained `expression.index`, and pass that fold's recalculated `ds` to `ZOOM_SC`
+(do not reuse a fixed 6-donor `DS.csv`). The paper's Supplementary Fig. 8
+robustness benchmark used `components=10`, `gene_size=300`, and `metric="VIP"`
+for controlled cross-phenotype comparisons, though users may freely test other
+component numbers (including CV selection) or gene-set sizes for sensitivity
+analyses.
+
 ## Fixed-component CLI route
 
 After preparation, a fixed-component run can use the installed CLI. The following
@@ -50,7 +87,7 @@ is specifically the **FG2 tutorial**, with already prepared FG2 inputs:
 ```bash
 python -m zoom run --expression expression.csv --sbp FG2.csv \
   --permutations FG2_nulls.csv --components 14 \
-  --adata adata.h5ad --ds DS.csv --processed \
+  --adata adata_ctx_gss.h5ad --ds DS.csv --processed \
   --gene-size 35 --direction negative --fdr-method group_bh \
   --group Subcluster --alpha 0.1 --prediction-repeats 101 --cv 10 \
   --save-adata --n-jobs -1 --output-dir results/FG2
@@ -69,7 +106,7 @@ directory. This configuration preserves the FG2 tutorial settings:
 ```json
 {
   "expression": "expression.csv", "phenotype": "FG2.csv",
-  "nulls": "FG2_nulls.csv", "adata": "adata.h5ad", "ds": "DS.csv",
+  "nulls": "FG2_nulls.csv", "adata": "adata_ctx_gss.h5ad", "ds": "DS.csv",
   "output": "results/FG2_python", "processed": true,
   "components": 14, "candidate_components": [1, 2, 3, 4, 5],
   "cv": 10, "selection_repeats": 30, "prediction_repeats": 101,

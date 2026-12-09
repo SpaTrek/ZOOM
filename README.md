@@ -163,7 +163,7 @@ To include single-cell scoring, supply an h5ad and differential stability:
 ```bash
 zoom run --expression expression.csv --sbp FG2.csv \
   --permutations FG2_nulls.csv --components 14 \
-  --adata adult_ctx_gss.h5ad --ds DS.csv \
+  --adata adata_ctx_gss.h5ad --ds DS.csv \
   --gene-size 30 --direction positive --fdr-method group_bh \
   --group Subcluster --save-adata --n-jobs -1 \
   --output-dir results/FG2_cells_30
